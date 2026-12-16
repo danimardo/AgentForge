@@ -1,6 +1,7 @@
 // Solo observación. Nunca guardar argumentos, mensajes, rutas de herramientas o salidas.
 const id = 'agentforge'
 const options = [
+  ['stats','Estadísticas de la semana'],['report','Informe local · today, week o month'],
   ['quotas','Consultar las cuotas de CCAM'],
   ['refresh', 'Actualizar rama y tareas'],
   ['config', 'Abrir los ajustes del panel'],
@@ -108,6 +109,10 @@ function totals() {
 let knownAgents=false, agents=[], profile='', started=0, now=0, tick, polling=false, principal={}, cpuState='idle'
 let context=null, records=[], picked='', detail='', prefs={}, peers=[], identity='', lastSync=0
 let idMap=new Map(), samples=new Map(), epoch=0
+let stats=[]
+async function loadStats($) {
+  try {stats=(await backend($,'stats')).trends} catch {stats=null}
+}
 let lastPoll=0
 let visible=false, quota={}, pending='', expand='', confirmUntil=0, dueAt=0
 const orders=['Margen 5h','Margen semanal','Combinado','Reinicio','Nombre','CCAM']
@@ -154,7 +159,7 @@ function span(seconds) {
   const m=Math.max(0,Math.ceil(seconds/60))
   return m>=1440?Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h':m>=60?Math.floor(m/60)+'h '+m%60+'m':m+'m'
 }
-const titles={quotas:'Cuotas',home:'General',agents:'Agentes',specs:'Tareas',tests:'Tests',sessions:'Sesiones',
+const titles={stats:'Estadísticas',quotas:'Cuotas',home:'General',agents:'Agentes',specs:'Tareas',tests:'Tests',sessions:'Sesiones',
   usage:'Eficiencia',live:'Actividad',alerts:'Alertas',config:'Ajustes',more:'Más'}
 const statuses={running:'trabajando',pending:'pendiente',idle:'en pausa',waiting:'esperando',
   paused:'pausado',completed:'terminado',failed:'error',killed:'detenido',busy:'trabajando'}
@@ -346,6 +351,7 @@ function draw($,e) {
   const save=()=>$.store.set('view:'+projectKey,prefs)
   const go=async key=>{
     tab=key;detail='';confirmUntil=0
+    if(key==='stats') await loadStats($)
     if(key==='quotas') fetchQuota($,'cache')
     if (prefs.remember && !['more','config'].includes(key)) {prefs.open=key;await save()}
     if (key==='sessions'||key==='agents') {lastSync=0;await sample($)}
@@ -354,7 +360,7 @@ function draw($,e) {
     alerts:checks.filter(c=>c.state==='error').length+Number(!!alertText())}
   const label=k=>titles[k]+(counters[k]?' '+counters[k]:'')
   const nav=k=>button(k,(k===tab?'•':'')+label(k),()=>go(k),k===tab?accent:undefined)
-  const order=[...new Set(['home',prefs.pin,'agents','specs','tests','live','sessions','quotas','usage','alerts'])].filter(k=>titles[k])
+  const order=[...new Set(['home',prefs.pin,'agents','specs','tests','live','sessions','quotas','stats','usage','alerts'])].filter(k=>titles[k])
   const main=[]
   let room=width-5
   for (const k of order) {
@@ -436,6 +442,13 @@ function draw($,e) {
     if (!items.length) out.push(line('Sin eventos observados'))
     for(const item of items) out.push(line(item.name,{bold:true}),line(item.state+' · '+duration((item.end||now)-item.start),controlStyle(item.state)))
     if (tab==='tests') out.push(line('OK indica salida del comando'),line('Foco y bloqueo sin confirmar'))
+} else if(tab==='stats') {
+    out.push(line('Últimos 7 días · ventanas de 5h',accent),button('stats-refresh','Actualizar',()=>loadStats($)))
+    if(!stats?.length) out.push(line(stats?'Sin muestras':'Historial no disponible'))
+    for(const a of stats||[]) out.push(line(a.name+' · '+a.samples+' muestras',{bold:true}),
+      line('Reinicios observados · '+a.resets),
+      line(a.rate==null?'Ritmo desconocido':a.rate+' pp/h · '+(a.hours==null?'sin previsión':a.hours+'h hasta agotar')))
+    out.push(line('Estimación a ritmo constante'),line('/agentforge report week'))
 } else if(tab==='quotas') {
     const order=prefs.order||0
     const accounts=sortAccounts(quota.accounts||[],order)
@@ -495,7 +508,7 @@ function draw($,e) {
       const val=prefs[key]??def
       out.push(button('pref-'+key,(val?'[x] ':'[ ] ')+title,async()=>{prefs[key]=!val;await save()}))
     }
-    const pins=['agents','specs','tests','sessions','quotas','usage','live','alerts']
+    const pins=['agents','specs','tests','sessions','quotas','stats','usage','live','alerts']
     out.push(button('pin','Acceso · '+titles[prefs.pin||'agents']+' ›',async()=>{
       prefs.pin=pins[(pins.indexOf(prefs.pin||'agents')+1)%pins.length]
       await save()
@@ -527,7 +540,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 0.5.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 0.6.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -557,18 +570,25 @@ export function register(on) {
       await $.ui.close({id})
       return {text:'AgentForge desactivado aquí. Para volver: /agentforge on'}
     }
+    if(/^report( (today|week|month))?$/.test(arg)) {
+      try {
+        const r=await backend($,'report',{period:arg.split(' ')[1]||'week'})
+        return {text:'Informe local · '+r.path+'\\index.html'}
+      } catch {return {text:'Error al generar informe · revisar Python y permisos locales'}}
+    }
     if (arg==='on') await $.store.set(projectKey,true)
-    else if (arg && arg!=='refresh' && arg!=='config' && arg!=='quotas') return {text:'/agentforge · refresh · config · off · on'}
+    else if (arg && arg!=='refresh' && arg!=='config' && arg!=='quotas' && arg!=='stats') return {text:'/agentforge · quotas · stats · report · refresh · config · off · on'}
     else if (!enabled && await $.store.get(projectKey)===false) return {text:'Desactivado. Usa /agentforge on'}
     if (!enabled) {
       enabled=true
       prefs=await $.store.get('view:'+projectKey)||{}
       await startMonitor($)
     } else await sample($)
-    if (arg==='config'||arg==='quotas') tab=arg
+    if(arg==='stats') await loadStats($)
+    if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 0.5.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 0.6.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

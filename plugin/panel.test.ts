@@ -204,10 +204,10 @@ test('Sugerencias de AgentForge sin ejecutar acciones',async ($,on)=>{
    const result=await $.prompt.autocomplete({text,cursor:text.length,start,token:text.slice(start)})
    return result.suggestions.map(x=>x.text)
  }
- expect(await complete('/agentforge')).toEqual(['/agentforge quotas','/agentforge refresh','/agentforge config','/agentforge on','/agentforge off'])
+ expect(await complete('/agentforge')).toEqual(['/agentforge stats','/agentforge report','/agentforge quotas','/agentforge refresh','/agentforge config','/agentforge on','/agentforge off'])
  expect(await complete('/agentforge o')).toEqual(['on','off'])
  expect(await complete('/agentforge con')).toEqual(['config'])
- expect(await complete('/agentforge r')).toEqual(['refresh'])
+ expect(await complete('/agentforge r')).toEqual(['report','refresh'])
  expect(await complete('/agentforge off')).toEqual([])
  expect(await complete('explica /agentforge')).toEqual([])
  expect(await complete('/otro o')).toEqual([])

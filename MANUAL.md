@@ -52,7 +52,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 0.5.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 0.6.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -67,7 +67,7 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 0.5.0
+### Cómo utilizar el panel 0.6.0
 
 **Lectura rápida**. Busca la fase pendiente en amarillo y el porcentaje en negrita. La parte tenue de la barra representa las casillas pendientes. El color de acento identifica la pestaña seleccionada, los agentes que trabajan y la actividad actual. El coordinador lleva el color de Claude. El magenta destaca esfuerzos altos (`high`, `xhigh` o `max`).
 
@@ -298,3 +298,7 @@ Abre `/agentforge quotas` o Más → Cuotas. Pulsa una cuenta para ver el consum
 ## Entrega 2 · Historial y muestreo compartido
 
 Desde F:\Apps\AgentForge ejecuta `python -I plugin/monitor.py settings` para ver los valores. Añade `days 30` para la retención, `visible 60`, `active 300` o `idle 900` para los segundos de cada estado. `days 0` suspende el histórico y purga las muestras. `clear` borra el historial compartido, que volverá a crecer si sigue activo. Cierra las sesiones antes de borrar. La caché operativa es independiente. Los datos se guardan en `%LOCALAPPDATA%\AgentForge\monitor.sqlite`. El panel consulta tras el arranque y deja de programar consultas al cerrar Claude. No hay servicio residente.
+
+## Entrega 3 · Estadísticas e informes locales
+
+`/agentforge stats` resume siete días. `/agentforge report today`, `week` o `month` genera bajo demanda una carpeta en `%LOCALAPPDATA%\AgentForge\reports` con index.html interactivo, CSV y JSON. Sin argumento usa siete días. Abre el HTML en tu navegador y selecciona la cuenta. Las exportaciones conservan nombres reales y debes borrarlas aparte. El ritmo exige diez minutos de la misma ventana con reinicio conocido. No extrapoles a través de un reinicio.

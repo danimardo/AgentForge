@@ -1,12 +1,12 @@
 # Estado y decisiones de AgentForge
 
-16 de diciembre de 2026 · Panel local 0.5.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+16 de diciembre de 2026 · Panel local 0.6.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Al retomar
 
 La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La arquitectura general necesita su visto bueno antes de instrumentar.
 
-**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 0.5.0 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 17 escenarios del complemento y ocho pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
+**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 0.6.0 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 17 escenarios del complemento y ocho pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
 
 ## Decisiones de la entrevista
 
@@ -52,3 +52,7 @@ Abre `/agentforge quotas` o Más → Cuotas. Pulsa una cuenta para ver el consum
 ## Entrega 2 · Historial y muestreo compartido
 
 Desde F:\Apps\AgentForge ejecuta `python -I plugin/monitor.py settings` para ver los valores. Añade `days 30` para la retención, `visible 60`, `active 300` o `idle 900` para los segundos de cada estado. `days 0` suspende el histórico y purga las muestras. `clear` borra el historial compartido, que volverá a crecer si sigue activo. Cierra las sesiones antes de borrar. La caché operativa es independiente. Los datos se guardan en `%LOCALAPPDATA%\AgentForge\monitor.sqlite`. El panel consulta tras el arranque y deja de programar consultas al cerrar Claude. No hay servicio residente.
+
+## Entrega 3 · Estadísticas e informes locales
+
+`/agentforge stats` resume siete días. `/agentforge report today`, `week` o `month` genera bajo demanda una carpeta en `%LOCALAPPDATA%\AgentForge\reports` con index.html interactivo, CSV y JSON. Sin argumento usa siete días. Abre el HTML en tu navegador y selecciona la cuenta. Las exportaciones conservan nombres reales y debes borrarlas aparte. El ritmo exige diez minutos de la misma ventana con reinicio conocido. No extrapoles a través de un reinicio.

@@ -155,10 +155,111 @@ def quotas(db, mode, interval=60):
     return dict(accounts=prev, busy=False, error=error)
 
 
+def since(period):
+    today = dt.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    return int(today.timestamp()) if period == "today" else int(time.time()) - {"week":7, "month":30}[period]*86400
+
+
+def trends(rows):
+    groups = {}
+    for r in rows:
+        groups.setdefault(r["name"], []).append(r)
+    result = []
+    for name, group in groups.items():
+        last = group[-1]
+        resets = 0
+        base = None
+        for a in group:
+            w = a["five"]
+            if w["p"] is None or not w["reset"]:
+                base = None
+            elif not base or base["five"]["reset"] != w["reset"] or w["p"] < base["five"]["p"]:
+                if base and base["five"]["reset"] <= a["at"]:
+                    resets += 1
+                base = a
+        delta = last["at"]-base["at"] if base else 0
+        rate = (last["five"]["p"]-base["five"]["p"])*3600/delta if delta >= 600 else None
+        eta = (100-last["five"]["p"])/rate if rate and rate > 0 else None
+        result.append(dict(name=name, samples=len(group), resets=resets,
+                           rate=round(rate, 2) if rate is not None else None,
+                           hours=round(eta, 2) if eta is not None else None, at=last["at"]))
+    return result
+
+
+def report(db, period, export):
+    with db:
+        history(db, [], int(time.time()))
+    rows = [json.loads(r[0]) for r in db.execute("SELECT data FROM history WHERE at>=? ORDER BY at", (since(period),))]
+    data = dict(trends=trends(rows), accounts=rows)
+    if not export:
+        return {"trends": data["trends"]}
+    dest = folder() / "reports" / (period+"-"+dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
+    dest.mkdir(parents=True)
+    raw = json.dumps(data, ensure_ascii=False)
+    (dest/"datos.json").write_text(raw, encoding="utf8")
+    csvfile(dest/"cuotas.csv", ["Cuenta", "Fecha local", "5h %", "Semanal %"],
+            ([a["name"], dt.datetime.fromtimestamp(a["at"]).isoformat(), a["five"]["p"], a["week"]["p"]] for a in rows))
+    (dest/"index.html").write_text(HTML.replace("DATA_HERE", raw.replace("<", r"\u003c")), encoding="utf8")
+    return {"path": str(dest)}
+
+
+def csvfile(path, header, rows):
+    import csv
+    with path.open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(header)
+        for row in rows:
+            writer.writerow(["'"+v if isinstance(v,str) and v.lstrip().startswith(("=", "+", "-", "@")) else v for v in row])
+
+
+HTML = """<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>AgentForge · Informe local</title>
+<style>body{background:#101923;color:#ecf4ff;font:16px system-ui;margin:4% auto;padding:0 4%;max-width:1100px}
+h1,h2{letter-spacing:-.03em}strong{color:#55dfc2}select,input{font:inherit;background:#203043;color:white;padding:8px;border:1px solid #678;border-radius:6px}
+table{width:100%;text-align:left;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #345}canvas{width:100%;background:#162535;border-radius:10px}p{color:#adc1db}section{overflow:auto}</style>
+<strong>AGENTFORGE / LOCAL</strong><h1>Consumo de cuotas</h1>
+<label>Cuenta <select id="account"></select></label> <span style="color:#55dfc2">● 5 horas</span> <span style="color:#ecb365">● Semanal</span>
+<p id="info"></p><canvas id="graph" width="1000" height="280"></canvas><p id="point">Mueve el puntero por la gráfica para consultar una muestra.</p>
+<section id="summary"></section><p>Ritmo en puntos porcentuales por hora durante la última ventana observada. La proyección supone ritmo constante sin reinicio. Los huecos entre muestras son desconocidos.</p>
+<section id="metrics"></section>
+<script>
+const data=DATA_HERE, el=id=>document.getElementById(id)
+function table(target,cols,rows){
+ const t=document.createElement('table')
+ for(const [i,row] of [cols,...rows].entries()){
+  const tr=t.insertRow()
+  for(const v of row){const c=document.createElement(i?'td':'th');c.textContent=v??'—';tr.append(c)}
+ }
+ target.replaceChildren(t)
+}
+table(el('summary'),['Cuenta','Muestras','Reinicios 5h observados','Ritmo','Horas hasta agotar'],data.trends.map(t=>[t.name,t.samples,t.resets,t.rate,t.hours]))
+const sel=el('account'),g=el('graph'),c=g.getContext('2d')
+for(const a of data.trends)sel.add(new Option(a.name,a.name))
+function draw(){
+ const rows=data.accounts.filter(a=>a.name===sel.value)
+ if(!rows.length){el('info').textContent='Sin muestras durante este periodo';return}
+ const first=rows[0].at,last=rows.at(-1).at,date=t=>new Date(t*1000).toLocaleString()
+ el('info').textContent=date(first)+' – '+date(last)
+ c.clearRect(0,0,1000,280);c.font='15px system-ui'
+ for(let i=0;i<=100;i+=25){c.fillStyle='#adc1db';c.fillText(i+'%',5,265-i*2.4);c.fillStyle='#32465c';c.fillRect(60,260-i*2.4,920,1)}
+ const x=r=>60+920*(r.at-first)/Math.max(1,last-first)
+ for(const r of rows)for(const k of ['five','week'])if(r[k].p!=null){
+ c.fillStyle=k==='five'?'#55dfc2':'#ecb365';c.fillRect(x(r)-2,258-r[k].p*2.4,5,5)}
+ g.onpointermove=e=>{const d=r=>Math.abs(x(r)-e.offsetX*1000/g.clientWidth),r=rows.reduce((a,b)=>d(a)<d(b)?a:b)
+ el('point').textContent=date(r.at)+' · 5h '+(r.five.p??'—')+' · Semanal '+(r.week.p??'—')}
+}
+sel.onchange=draw;draw()
+</script></html>"""
+
+
 def main():
     db = connect()
     mode = sys.argv[1]
-    if mode == "settings":
+    if mode in ("stats", "report"):
+        period = sys.argv[2] if len(sys.argv)>2 else json.load(sys.stdin).get("period", "week")
+        print(json.dumps(report(db, period, mode=="report")))
+    elif mode == "settings":
         configure(db, sys.argv[2:])
     elif mode in ("poll", "cache", "retry", "renew", "active", "idle"):
         cfg = settings(db)

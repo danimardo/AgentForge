@@ -34,3 +34,12 @@ class Monitor(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM history").fetchone()[0], 1)
         m.history(self.db, [], 500+86400*31)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM history").fetchone()[0], 0)
+
+    def test_trend(self):
+        def row(at, value, reset):
+            return dict(name='a', at=at, five=dict(p=value, reset=reset))
+        rows = [row(100, 5, 4000), row(3700, 25, 4000)]
+        self.assertEqual(m.trends(rows)[0]['rate'], 20)
+        result = m.trends(rows+[row(4500, 0, 8000)])[0]
+        self.assertIsNone(result['rate'])
+        self.assertEqual(result['resets'], 1)

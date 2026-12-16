@@ -293,6 +293,21 @@ python -m audit.demo
 
 Conserva el repositorio y una copia privada de docs/interno y docs/evidencia. La carpeta .local/demo es reproducible. Los cortes de .local/cortes son históricos y pueden contener información de tu trabajo. No uses git add -f para subirlos. El manual se actualizará conforme se habiliten nuevas funciones.
 
+## Medir una tarea completa
+
+Desde PowerShell, prueba el recorrido con datos ficticios. El directorio temporal se retira al terminar.
+
+```powershell
+Set-Location F:\Apps\AgentForge
+python -m audit.trace_demo
+```
+
+El ejemplo emite dos veces los mismos eventos. Debe quedar una petición, un intento de 9 segundos y dos controles que suman 4 segundos pero ocupan 3 segundos de reloj. El campo `complete` confirma la cobertura del contrato para ese intento. No certifica que las pruebas sean suficientes ni que haya ahorro. El tiempo de los agentes mide intervalos de ejecución, incluidas posibles pausas. Los tokens del coordinador no equivalen a coste de coordinación.
+
+Para comprobar la cobertura actual de una base compatible sin modificarla ejecuta `python -m audit.trace --db RUTA_MODELOS_SQLITE`. Sin diario auxiliar, las ejecuciones aparecen en `unlinked_runs` y los tokens en `unlinked_usage`. No se atribuyen por proximidad temporal. `analysis_ms` mide lectura y cálculo, sin el arranque de Python ni el tiempo de ejecución de los agentes. El parámetro opcional `--archive` guarda una instantánea privada deduplicada en la memoria común. No sumar informes consecutivos.
+
+Consulta el [piloto reversible](specs/006-trazabilidad/piloto.md) antes de utilizar el emisor real. No se ha habilitado en las aplicaciones. El registro auxiliar no depende del panel. Para usarlo no hace falta recargar Claude Code.
+
 ## Memoria de AgentForge y piloto de LexVox
 
 **Qué ocurre solo.** En los proyectos donde está activo, el complemento registra eventos locales y acumula estadísticas por día UTC, proyecto, tecnología, rol, modelo, esfuerzo, tipo de evento, simultaneidad y control. Los totales no incluyen texto del encargo, comandos ni identificadores de sesión. El histórico detallado caduca según la retención. Los agregados diarios permanecen en monitor.sqlite. `settings days 0` suspende la captura histórica y elimina el detalle. `settings clear` elimina también los agregados diarios del monitor. Las fichas y los cortes consolidados en knowledge.sqlite son independientes.

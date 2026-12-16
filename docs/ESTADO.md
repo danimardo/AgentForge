@@ -4,13 +4,15 @@
 
 ## Al retomar
 
+La [instrumentación 006](../specs/006-trazabilidad/piloto.md) pasó el ensayo con registradores copiados en un entorno temporal, una petición sintética y repetición de ingestión y veredicto. Se simuló el lector de transcripciones, sin tráfico de IA. El lector comprobó identidad de los bytes de la base temporal antes y después y la retirada del diario. La fuente real se consultó en modo de solo lectura. Pendientes la conexión del coordinador en un worktree autorizado y la validación con actividad real. Ejecutar `python -m unittest discover -s tests` con AF_HARNESS_TEST apuntando al directorio scripts/arnes para incluir la prueba opcional de compatibilidad. Verificar el origen del código antes de ejecutar la prueba opcional.
+
 La especificación 005 amplía la interfaz con una memoria independiente. La auditoría encontró metadatos de aceptación insuficientes para atribuir ahorros. El piloto conserva observaciones privadas y una hipótesis sobre esperas de Cargo. El siguiente paso experimental requiere elegir tareas equivalentes, presupuesto y autorización. No hay conclusión validada sobre un número óptimo de agentes.
 
 La vigilancia contrasta publicaciones y mantiene ETag bajo demanda. El análisis semántico de compatibilidad requiere revisión humana. Los adaptadores son optativos, sin despliegue global ni cambios de proyectos. El lector de Codex consulta instrucciones y no mide peticiones. El índice de fichas se reconstruye al consultar. El procesado retrospectivo local hace un barrido completo y deduplica al guardar. No hay atribución automática de coordinación ni ahorro neto demostrado.
 
 La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La decisión 004 autoriza el historial local, los informes bajo demanda y las herramientas supervisadas.
 
-**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 1.0.1 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 18 escenarios del complemento y 24 pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
+**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 1.0.1 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 18 escenarios del complemento y 31 pruebas Python con la prueba de compatibilidad. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
 
 ## Decisiones de la entrevista
 

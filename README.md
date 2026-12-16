@@ -8,6 +8,10 @@ La primera entrega permite auditar registros existentes y localizar reglas repet
 
 [Manual paso a paso](MANUAL.md) · [Estado y decisiones](docs/ESTADO.md) · [Diseño propuesto](docs/ARQUITECTURA.md) · [Especificación 001](specs/001-linea-base/spec.md) · [Tareas](specs/001-linea-base/tasks.md)
 
+## Trazabilidad de una tarea
+
+Prueba `python -m audit.trace_demo` para ver cómo se enlazan delegaciones, peticiones, controles y aceptación en un entorno temporal. El [contrato común](specs/006-trazabilidad/spec.md) admite un origen independiente o una base compatible de solo lectura. La [propuesta de integración](specs/006-trazabilidad/piloto.md) está pendiente de autorización para el primer proyecto. Este módulo no requiere actualizar el complemento.
+
 ## Memoria del desarrollo
 
 El [núcleo de conocimiento](specs/005-conocimiento/spec.md) separa las mediciones de las hipótesis y las instrucciones aprobadas. La consulta normal entrega únicamente reglas aprobadas. Desde esta carpeta puedes probar lo siguiente.

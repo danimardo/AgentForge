@@ -1,5 +1,7 @@
 # Arquitectura de AgentForge
 
+La [decisión 006](../specs/006-trazabilidad/plan.md) incorpora un diario de correlación independiente para los intentos y la aceptación. Un informe utiliza una sola fuente de peticiones.
+
 La [decisión 005](../specs/005-conocimiento/plan.md) y el [plan del panel](../specs/004-cuotas/plan.md) describen la implementación actual. El documento inicial que sigue conserva opciones de diseño pendientes de validación. El monitor mantiene los agregados diarios y la memoria conserva las instantáneas por fuente y las revisiones de conocimiento. Las reglas operativas de los proyectos se mantienen independientes.
 
 ## Primera decisión

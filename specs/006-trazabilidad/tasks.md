@@ -5,4 +5,4 @@
 - [x] T004 Pruebas sintéticas y piloto aislado con el arnés original.
 - [x] T005 Propuesta de integración reversible y manual.
 - [x] T006 Preparar y probar el puente en un worktree separado. Medir su coste y verificar la reversión.
-- [ ] T007 Activación en la rama principal y validación con delegaciones reales, con autorización posterior.
+- [ ] T007 Completar la validación con delegaciones reales tras la activación de la observación según 007.

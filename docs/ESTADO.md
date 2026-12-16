@@ -1,10 +1,10 @@
 # Estado y decisiones de AgentForge
 
-16 de diciembre de 2026 · Panel local 1.0.1 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+16 de diciembre de 2026 · Panel local 1.0.2 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Al retomar
 
-La [integración aislada](../integrations/lexvox/README.md) ya está preparada en un worktree con HEAD separado. El registrador de la rama principal continúa intacto. Pasaron 32 pruebas Python con ambos ensayos opcionales y 41 pruebas seleccionadas del arnés antes y después. Se midieron enlaces nuevos y reintentos por separado. El siguiente paso requiere autorización para integrar en el proyecto principal. Las bibliotecas de prompts permanecen fuera del despliegue.
+La [integración aislada](../integrations/lexvox/README.md) ya está preparada en un worktree con HEAD separado. La raíz principal tiene activado el [observador local](../integrations/lexvox/OBSERVACION.md). Los vínculos explícitos del ensayo siguen separados. Pasaron 32 pruebas Python con ambos ensayos opcionales y 41 pruebas seleccionadas del arnés antes y después. Se midieron enlaces nuevos y reintentos por separado. El primer corte con ejecuciones reales confirmó los recuentos y dejó abierta la atribución por tarea. La evidencia identificable se mantiene en la memoria privada. Las bibliotecas de prompts permanecen fuera del despliegue.
 
 La [instrumentación 006](../specs/006-trazabilidad/piloto.md) pasó el ensayo con registradores copiados en un entorno temporal, una petición sintética y repetición de ingestión y veredicto. Se simuló el lector de transcripciones, sin tráfico de IA. El lector comprobó identidad de los bytes de la base temporal antes y después y la retirada del diario. La fuente real se consultó en modo de solo lectura. Pendiente comprobar la asociación de delegaciones con actividad real. Ejecutar `python -m unittest discover -s tests` con AF_HARNESS_TEST apuntando al directorio scripts/arnes para incluir la prueba opcional de compatibilidad. Verificar el origen del código antes de ejecutar la prueba opcional.
 
@@ -14,7 +14,7 @@ La vigilancia contrasta publicaciones y mantiene ETag bajo demanda. El análisis
 
 La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La decisión 004 autoriza el historial local, los informes bajo demanda y las herramientas supervisadas.
 
-**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 1.0.1 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 18 escenarios del complemento y 32 pruebas Python con la prueba de compatibilidad. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
+**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 1.0.2 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 19 escenarios del complemento y 32 pruebas Python con la prueba de compatibilidad. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
 
 ## Decisiones de la entrevista
 

@@ -1,6 +1,6 @@
 # Propuesta reversible para LexVox
 
-**Estado**. Probada en un [worktree aislado](../../integrations/lexvox/README.md). El proyecto principal aún no la utiliza. La activación en el proyecto principal requiere autorización. No habilitar a la vez en los tres paquetes de prompts.
+**Estado**. Probada en un [worktree aislado](../../integrations/lexvox/README.md). La [observación pasiva](../../integrations/lexvox/OBSERVACION.md) está activa en la raíz principal. El vínculo explícito de intentos sigue en pruebas. No habilitar a la vez en los tres paquetes de prompts.
 
 ## Qué se conserva
 

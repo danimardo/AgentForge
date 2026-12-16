@@ -247,3 +247,24 @@ test('Cuotas despliega cuentas y exige confirmación global',async ($,on)=>{
  expect(calls.filter(x=>x==='renew').length).toBe(1)
  await ui.unmount()
 })
+test('Cuotas muestra barras de ambas ventanas en cuentas plegadas',async ($,on)=>{
+ const {clock}=setup(on,undefined,true,undefined,[],()=>({value:{exitCode:0,stderr:'',
+   stdout:JSON.stringify({accounts:[
+    {name:'demo',status:'ok',five:{p:38},week:{p:12},models:[]},
+    {name:'otra-cuenta-con-nombre-largo',status:'ok',five:{p:0},week:{p:100},models:[]},
+    {name:'tercera',status:'ok',five:{p:null},week:{p:92},models:[]}
+   ]})}}))
+ await $.session.start(start)
+ await clock.advance(101)
+ const ui=await $.ui.mount(pane)
+ await ui.press({key:'more'})
+ await ui.press({key:'quotas'})
+ await clock.advance(100)
+ expect(await ui.find({type:'Text',text:/░{11}/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/█{11}/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/100%/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/5h —/})).toBeDefined()
+ await ui.press({key:'account-0'})
+ expect(await ui.find({type:'Text',text:/38%/})).toBeDefined()
+ await ui.unmount()
+})

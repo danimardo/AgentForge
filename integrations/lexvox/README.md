@@ -52,4 +52,4 @@ python integrations/lexvox/prepare.py $wt revert
 git -C $wt status --short
 ```
 
-El comando comprueba el contenido antes de retirar los cambios. Las bases temporales siguen disponibles en la carpeta ignorada. La activación en la rama principal requiere una decisión posterior.
+El comando comprueba el contenido antes de retirar los cambios. Las bases temporales siguen disponibles en la carpeta ignorada. La [observación pasiva](OBSERVACION.md) ya está activa en la raíz principal y funciona de forma independiente de este puente.

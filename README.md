@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Panel 1.0.1</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
+  <strong>Panel 1.0.2</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
 </p>
 
 <p align="center">
@@ -53,7 +53,7 @@ En la [demostración](audit/trace_demo.py), una tarea tarda nueve segundos desde
 
 ## Piloto de integración en LexVox
 
-**Estado actual · probado en un worktree aislado.** El adaptador enlaza la ejecución de un agente con su intento de tarea. Se probaron el lector real de transcripciones y los registradores del arnés con datos de prueba. El proyecto principal conserva su configuración.
+**Estado actual · probado en un worktree aislado.** El adaptador enlaza la ejecución de un agente con su intento de tarea. Se probaron el lector real de transcripciones y los registradores del arnés con datos de prueba. La raíz de LexVox ya tiene [observación pasiva](integrations/lexvox/OBSERVACION.md). El enlace explícito de intentos sigue aislado.
 
 ![Mediana de 8,55 milisegundos y percentil 95 de 9,92 milisegundos para 100 enlaces nuevos](docs/figuras/latencia.svg)
 
@@ -81,6 +81,17 @@ python -I -X utf8 agentforge.py overhead
 Consulta la sección «Memoria de AgentForge» del [manual](MANUAL.md) para consolidar resultados y revisar hipótesis. [Protocolo comparativo](specs/005-conocimiento/experimento.md) · [Claude Code](integrations/claude/CLAUDE.md) · [Codex](integrations/codex/AGENTS.md). Los datos identificables del piloto se conservan fuera de Git.
 
 ## Cuotas, consumo y experimentos
+
+Cada cuenta con datos muestra dos barras de consumo. Las de cinco horas y semana se ven incluso al plegar los detalles. Los nombres, los porcentajes y el estado de conexión siguen legibles sin color. Ejemplo ilustrativo para una terminal de 42 columnas.
+
+```text
+★ Cuenta activa
+5h ████▏░░░░░░  38%  Sem █▍░░░░░░░░░  12%
++ Cuenta secundaria
+5h ░░░░░░░░░░░   0%  Sem ███████████ 100%
++ Otra cuenta · Sin sesión
+```
+
 
 En Claude Code abre **Más → Cuotas** o escribe `/agentforge quotas`. Para priorizar esta vista usa `/agentforge config` y pulsa Acceso hasta que aparezca Cuotas. Las funciones de análisis requieren Python 3.11 o posterior en PATH. Para las cuentas necesitas [CCAM](https://github.com/jhyunwoo/ccam) con soporte para `usage --json`. El panel utiliza la [API de Mods](https://code.claude.com/docs/en/plugins/mods/reference). Se ha probado la integración en Windows.
 
@@ -116,7 +127,7 @@ En la carpeta de la aplicación ejecuta `claude`. Si ya tienes sesiones abiertas
 | Análisis de espera, ejecución y compilación por fase | Disponible |
 | Inventario de prompts y biblioteca común con huellas y líneas | Disponible |
 | Demostración sintética y pruebas automatizadas | Disponibles |
-| Panel de Claude Code 1.0.1 | Disponible para pruebas locales |
+| Panel de Claude Code 1.0.2 | Disponible para pruebas locales |
 | Telemetría centralizada y OpenObserve | En diseño |
 | Generador de paquetes, migraciones y optimizador de delegación | Planificados |
 | Manuales de aplicaciones y vídeo incremental | Módulo opcional planificado |
@@ -217,7 +228,7 @@ Se utilizará Spec Kit para definir cada incremento y su aceptación. El reposit
 
 ### Panel del terminal
 
-La [versión 1.0.1](specs/003-supervision/spec.md) incorpora navegación adaptable, selección de especificaciones, roles, modelo y esfuerzo, controles reconocidos, consumo observado y señales locales optativas. Escribe `/agentforge` sin pulsar Intro para descubrir opciones. Selecciona con las flechas y completa con Tab. Abre `/agentforge config` para cambiar la presentación. El historial de agentes es local a la sesión. La etiqueta de configuración no garantiza el esfuerzo aplicado a cada petición.
+La [versión 1.0.2](specs/003-supervision/spec.md) incorpora navegación adaptable, selección de especificaciones, roles, modelo y esfuerzo, controles reconocidos, consumo observado y señales locales optativas. Escribe `/agentforge` sin pulsar Intro para descubrir opciones. Selecciona con las flechas y completa con Tab. Abre `/agentforge config` para cambiar la presentación. El historial de agentes es local a la sesión. La etiqueta de configuración no garantiza el esfuerzo aplicado a cada petición.
 
 Se ha comprobado el arranque en LexVox. Las pruebas del complemento simulan delegaciones y respuestas sin consultar un modelo externo. Sigue pendiente validar la concurrencia entre cuentas en uso real. [API de Mods](https://code.claude.com/docs/en/plugins/mods/overview).
 

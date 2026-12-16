@@ -490,22 +490,46 @@ function draw($,e) {
     if(pending||quota.busy) out.push(line(pending==='renew'?'Renovando…':'Consultando…',accent))
     if(quota.error) out.push(line('Sin datos nuevos · revisar CCAM y Python',attention))
     if(!accounts.some(a=>a.name===profile)) out.push(line('Perfil activo sin identificar',{dimColor:true}))
-    out.push(line('Cuenta · 5h / semanal',{bold:true}))
+const meter=(tag,w,size)=>{
+      const label=tag+' '
+      if(w.p==null) return [line(label+'—'.padEnd(size+5),{dimColor:true})]
+      const units=w.p===0?0:w.p===100?size*8:Math.min(size*8-1,Math.max(1,Math.round(w.p*size*8/100)))
+      const filled='█'.repeat(Math.floor(units/8))+(' ▏▎▍▌▋▊▉'[units%8].trim())
+      const rest='░'.repeat(size-filled.length)
+      return [line(label,{bold:true}),...(filled?[line(filled,shade(w.p))]:[]),
+        ...(rest?[line(rest,{dimColor:true})]:[]),line(' '+pct(w).padStart(4),shade(w.p))]
+    }
+    const bars=a=>{
+      if(width>=30) {
+        const n=Math.min(16,Math.floor((width-20)/2))
+        out.push(Text({children:[...meter('5h',a.five,n),'  ',...meter('Sem',a.week,n)]}))
+      } else {
+        for(const [tag,w] of [['5h',a.five],['Sem',a.week]])
+          out.push(Text({children:meter(tag,w,Math.max(1,width-9))}))
+      }
+    }
+    out.push(line('Consumo · 5 horas y semanal',{bold:true}))
     for(const [i,a] of accounts.entries()) {
       const current=a.name===profile, open=expand?expand===a.name:current
       const ok=a.status==='ok', age=a.at?now/1000-a.at:null
-      const suffix=ok?' · '+pct(a.five)+' / '+pct(a.week):' · '+(status[a.status]||'Sin datos')
+      const suffix=ok?'':' · '+(status[a.status]||'Sin datos')
       const prefix=current?'★ ':open?'− ':'+ '
       out.push(button('account-'+i,prefix+a.name.slice(0,Math.max(3,width-suffix.length-4))+suffix,
-        ()=>{expand=open?' ':a.name},current?accent:shade(ok?Math.max(a.five.p??-1,a.week.p??-1):null)))
+        ()=>{expand=open?' ':a.name},current?accent:ok?{bold:true}:{dimColor:true}))
+      if(ok) bars(a)
       if(!open) continue
       out.push(line((current?'Activa · ':'')+(age==null?'Edad desconocida':(age>90?'Antiguos · ':'Datos · ')+span(age)),age>90?attention:{dimColor:true}))
-      for(const [name,w] of [['5 horas',a.five],['Semanal',a.week],...a.models.map(m=>[m.name,m])]) {
-        const filled=Math.round(w.p/10)
-        out.push(line(name.slice(0,Math.max(4,width-21))+' '+(w.p==null?'':'█'.repeat(filled)+'░'.repeat(10-filled)+' ')+pct(w),shade(w.p)))
+      if(!ok) {
+        if(a.five.p==null&&a.week.p==null) continue
+        out.push(line('Último consumo conocido',attention))
+        bars(a)
+      }
+      for(const [name,w] of [['5h',a.five],['Sem',a.week],...a.models.map(m=>[m.name,m])]) {
+        const model=w!==a.five&&w!==a.week
+        if(model) out.push(Text({children:meter(name.slice(0,Math.max(3,width-17)),w,Math.min(10,Math.max(1,width-10)))}))
         const left=w.reset-now/1000
-        out.push(line(!w.reset?'Reinicio desconocido':left<=0?'Reinicio pendiente de confirmar':
-          '↻ '+span(left)+' · '+w.local,left>0&&left<=900?attention:{dimColor:true}))
+        out.push(line((model?'':name+' ')+(!w.reset?'Reinicio desconocido':left<=0?'Reinicio pendiente de confirmar':
+          '↻ '+span(left)+' · '+w.local),left>0&&left<=900?attention:{dimColor:true}))
       }
     }
     if(!pending&&!quota.busy) {
@@ -572,7 +596,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 1.0.1',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 1.0.2',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -622,7 +646,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 1.0.1',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 1.0.2',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

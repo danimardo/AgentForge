@@ -1,6 +1,6 @@
 # Manual de uso de AgentForge
 
-**Panel 1.0.1 · Piloto de trazabilidad · 16 de diciembre de 2026**
+**Panel 1.0.2 · Piloto de trazabilidad · 16 de diciembre de 2026**
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
@@ -16,9 +16,20 @@ Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 | Skill `/agentforge:status` | Consulta puntual del estado de Spec Kit. |
 | CLI de AgentForge | Consulta la memoria y analiza mediciones desde PowerShell. |
 
+## Comprobar la observación en LexVox
+
+La raíz de LexVox registra una huella por subagente cuando su registrador habitual termina de procesarlo. No se han cambiado el reparto de agentes, los modelos, la estrategia de pruebas ni las bibliotecas de prompts. Cada worktree utiliza sus propios archivos. La copia de desarrollo spec-012 solo se consulta para contrastar las casillas de Spec Kit.
+
+```powershell
+Set-Location F:\Apps\AgentForge
+python -m audit.observe Z:\LexVox --worktree Z:\LexVox\.claude\worktrees\spec-012 --spec 012-pdf-avanzado --archive
+```
+
+Si `observed` está vacío, todavía no hay ejecuciones registradas por este observador. Comprueba los campos de [cobertura y reversión](integrations/lexvox/OBSERVACION.md) antes de sacar conclusiones. Puedes suspender la observación con `python integrations/lexvox/deploy.py Z:\LexVox off`.
+
 ## Dónde está el piloto de LexVox
 
-El piloto está preparado en `F:\Apps\AgentForge\.local\pilot-lexvox-006`. El directorio principal `Z:\LexVox` conserva su configuración. Puedes seguir trabajando con normalidad. No tienes que recargar Claude ni activar variables para consultar los resultados.
+El piloto está preparado en `F:\Apps\AgentForge\.local\pilot-lexvox-006`. El directorio principal `Z:\LexVox` tiene activada la observación pasiva. Puedes seguir trabajando con normalidad. No tienes que recargar Claude ni activar variables para consultar los resultados.
 
 **Para ver el último ensayo**, ejecuta este bloque desde PowerShell. Primero analiza la muestra original y luego la variante sintética completa.
 
@@ -89,7 +100,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 1.0.1 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 1.0.2 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -104,7 +115,7 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 1.0.1
+### Cómo utilizar el panel 1.0.2
 
 **Lectura rápida**. Busca la fase pendiente en amarillo y el porcentaje en negrita. La parte tenue de la barra representa las casillas pendientes. El color de acento identifica la pestaña seleccionada, los agentes que trabajan y la actividad actual. El coordinador lleva el color de Claude. El magenta destaca esfuerzos altos (`high`, `xhigh` o `max`).
 
@@ -392,6 +403,19 @@ if ($ultimo) { Invoke-Item (Join-Path $ultimo.FullName 'index.html') }
 Las utilidades Python de los apartados siguientes se ejecutan en PowerShell desde `F:\Apps\AgentForge`. Las preferencias de señales privadas solo afectan a Sesiones. El historial nuevo comparte los datos entre tus perfiles de Windows del mismo usuario. Para suspenderlo y purgarlo usa `python -I plugin/monitor.py settings days 0`. La consulta de cuotas mantiene la última caché. Los informes exportados, ensayos y propuestas tienen ciclos de vida independientes. Para desactivar todo el panel en el proyecto usa `/agentforge off`.
 
 ## Entrega 1 · Cuotas interactivas de CCAM
+
+**Barras de consumo.** Desde el panel 1.0.2, cada cuenta con datos muestra una barra de cinco horas (`5h`) y otra semanal (`Sem`). La parte rellena indica el porcentaje consumido. La parte tenue representa el margen restante. En una terminal estrecha se colocan en filas independientes. Pulsa el nombre para mostrar los reinicios y los límites por modelo.
+
+| Consumo | Aspecto |
+|---|---|
+| 0 a menos de 60 % | Verde |
+| 60 a menos de 80 % | Amarillo |
+| 80 a menos de 95 % | Acento de Claude, normalmente naranja |
+| 95 a 100 % | Rojo |
+| Desconocido | Guion, sin fingir un consumo del 0 % |
+
+Para ver las barras en una sesión ya abierta, ejecuta `/reload-plugins --force` y luego `/agentforge quotas`. Si sigue cargada la versión anterior, reabre la sesión con el mismo perfil de CCAM.
+
 
 Abre `/agentforge quotas` o Más → Cuotas. Pulsa una cuenta para ver el consumo, las ventanas por modelo y los reinicios locales. ★ señala el perfil CCAM activo. Orden alterna seis criterios y se guarda por proyecto. Combinado utiliza el mayor consumo de ambas ventanas. El guion indica dato ausente. Actualizar reintenta la consulta. Renovar pide confirmación durante 30 segundos y afecta a todas las sesiones compatibles con `ccam usage --refresh`. Requiere Python 3.11+ y CCAM en PATH. Nunca cambia de perfil.
 

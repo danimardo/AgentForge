@@ -1,12 +1,12 @@
 # Estado y decisiones de AgentForge
 
-16 de diciembre de 2026 · Panel local 0.8.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+16 de diciembre de 2026 · Panel local 0.9.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Al retomar
 
 La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La arquitectura general necesita su visto bueno antes de instrumentar.
 
-**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 0.8.0 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 17 escenarios del complemento y ocho pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
+**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 0.9.0 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 17 escenarios del complemento y ocho pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
 
 ## Decisiones de la entrevista
 
@@ -64,3 +64,7 @@ El informe incluye actividad.csv y una tabla interactiva. Agrupa por proyecto, t
 ## Entrega 5 · Recomendaciones locales con evidencias
 
 Busca al pie del informe las señales por proyecto, tecnología y especificación. `python -I plugin/monitor.py limits` muestra los umbrales. Añade por ejemplo `repeat 5` para fijar cinco controles iguales o `turns 30` para exigir treinta peticiones. `coord` y `cache` son porcentajes. `parallel` divide los grupos de simultaneidad. Controles con igual etiqueta pueden examinar entradas diferentes. Las reglas proponen revisiones y experimentos, nunca eliminan pruebas.
+
+## Entrega 6 · Experimentos supervisados y aislados
+
+En la raíz de AgentForge crea un plan con `python -m audit.lab plan RUTA "objetivo" "criterios de calidad" 3600 100000`. Son segundos y tokens máximos por intento. Guarda el identificador de estudio. Ejecuta `python -m audit.lab prepare ESTUDIO sonnet medium 3 "pruebas por bloques"`. Tras tu autorización crea un worktree separado del mismo commit sin cambios locales. Anota el identificador de ensayo. No lanza modelos ni configura la sesión. Abre esa carpeta y ejecuta el perfil indicado solo si tienes presupuesto. Controla el límite durante el trabajo y detente al alcanzarlo. Registra el tiempo real, tokens comparables, errores, retrabajos, calidad y referencia con `python -m audit.lab record ESTUDIO ENSAYO 1200 80000 2 1 pass "informe A"`. Usa fail o unknown si procede. Repite con otro perfil y usa `python -m audit.lab compare ESTUDIO`. Solo compara resultados declarados dentro del presupuesto con calidad aprobada. No interrumpe procesos externos ni valida por sí mismo la evidencia. Para retirar un entorno limpio usa `git worktree remove RUTA` desde el repositorio de origen. Los metadatos quedan en experiments junto a la base local.

@@ -57,3 +57,11 @@ class Monitor(unittest.TestCase):
                     check='build', start=0, finish=20000, session='a')
         self.assertEqual(m.advise([item], m.LIMITS), [])
         self.assertEqual(m.advise([item]*4, m.LIMITS)[0]['area'], 'Pruebas')
+
+    def test_quality_gate(self):
+        from audit.lab import result
+        spec = dict(seconds=5, tokens=100)
+        self.assertTrue(result(spec, 5, 100, 1, 0, 'pass')['comparable'])
+        self.assertFalse(result(spec, 6, 100, 1, 0, 'pass')['comparable'])
+        self.assertFalse(result(spec, 4, 101, 1, 0, 'pass')['comparable'])
+        self.assertFalse(result(spec, 4, 90, 1, 0, 'unknown')['comparable'])

@@ -4,6 +4,28 @@
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
+## Si inicias Claude Code mediante CCAM
+
+CCAM separa los perfiles mediante `CLAUDE_CONFIG_DIR`. El comando `claude` sin CCAM puede abrir una configuración diferente de la que usas normalmente. En el equipo de referencia los perfiles del grupo default comparten extensiones, pero cada uno conserva su activación en settings.json. El complemento se registró en el grupo y se habilitó individualmente en los perfiles existentes.
+
+**Sesión abierta en LexVox.** Espera a que termine el turno. Dentro de Claude Code ejecuta `/reload-plugins` y luego `/agentforge`. Si ya aparece pero indica que está desactivado, usa `/agentforge on`. Si sigue sin reconocer el comando, sal de esa conversación con `/exit`. En PowerShell, desde la misma carpeta, recupera la conversación con el mismo perfil que utilizabas. Por ejemplo, si usabas tecnologia:
+
+```powershell
+Set-Location 'Z:\LexVox'
+ccam tecnologia --resume
+```
+
+El atajo equivalente en ese equipo es `cctecnologia --resume`. Elige tu conversación en el selector. Si CCAM advierte de otra instancia que comparte historial, localiza esa pestaña antes de continuar. Evita abrir dos veces la misma conversación. Para una sesión completamente nueva usa el mismo comando sin `--resume`.
+
+**Diagnóstico desde PowerShell.** Sustituye tecnologia por el nombre del perfil que estés utilizando.
+
+```powershell
+ccam group list
+ccam ext tecnologia | Select-String 'agentforge'
+```
+
+Debe aparecer `agentforge@agentforge-local`. Comprueba también `/plugin` dentro de esa sesión. Al añadir perfiles nuevos, revisa su activación individual. No copies credenciales, historiales ni el settings.json de otro perfil. Si actualizas el complemento, comprueba tanto la copia convencional como la de CCAM. [Documentación de CCAM](https://github.com/jhyunwoo/ccam).
+
 ## Si ya tienes Claude Code abierto
 
 En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine el turno en curso. Escribe estas órdenes dentro de Claude Code, una cada vez. No las pegues en PowerShell.

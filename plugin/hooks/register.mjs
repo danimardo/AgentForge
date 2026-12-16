@@ -108,6 +108,7 @@ function totals() {
 let knownAgents=false, agents=[], profile='', started=0, now=0, tick, polling=false, principal={}, cpuState='idle'
 let context=null, records=[], picked='', detail='', prefs={}, peers=[], identity='', lastSync=0
 let idMap=new Map(), samples=new Map(), epoch=0
+let lastPoll=0
 let visible=false, quota={}, pending='', expand='', confirmUntil=0, dueAt=0
 const orders=['Margen 5h','Margen semanal','Combinado','Reinicio','Nombre','CCAM']
 async function backend($,mode,data={}) {
@@ -130,7 +131,8 @@ function fetchQuota($,mode) {
     } catch { if(token===epoch) quota={...quota,error:true} }
     if(token!==epoch) return
     pending=''
-    dueAt=now+(quota.busy?5000:60000)
+    if(mode!=='cache'&&!quota.busy) lastPoll=now
+    dueAt=now+(quota.busy?5000:(quota.settings?.visible||60)*1000)
     for(const a of quota.accounts||[]) for(const w of [a.five,a.week,...a.models])
       if(w.reset*1000>now) dueAt=Math.min(dueAt,w.reset*1000)
     redraw($)
@@ -304,13 +306,19 @@ async function startMonitor($) {
     if (!enabled || token!==epoch) return
     now=await $.clock.now()
     turns++
-    if(visible&&tab==='quotas'&&now>=dueAt) fetchQuota($,dueAt?'poll':'cache')
+    if(visible&&tab==='quotas') {
+      if(now>=dueAt) fetchQuota($,dueAt?'poll':'cache')
+    } else {
+      const mode=live.size||agents.some(a=>a.status==='running')||cpuState==='working'?'active':'idle'
+      const period=quota.settings?.[mode]||(mode==='active'?300:900)
+      if(now-(lastPoll||started)>=period*1000 || (!lastPoll&&turns===10)) fetchQuota($,mode)
+    }
     if (turns%5===0 || (turns%2===0 && (live.size||agents.some(active)))) await sample($)
     else if (live.size||agents.some(active)) redraw($)
   })
 }
 async function stopMonitor($) {
-  visible=false;pending='';quota={};dueAt=0;expand='';confirmUntil=0
+  lastPoll=0;visible=false;pending='';quota={};dueAt=0;expand='';confirmUntil=0
   epoch++; tick?.cancel();tick=undefined
   if (identity && prefs.share==='shared') try {await $.store.delete(identity)} catch {}
   knownAgents=false;agents=[];peers=[];records=[];profile='';principal={};context=null;identity='';picked='';detail=''
@@ -519,7 +527,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 0.4.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 0.5.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -560,7 +568,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 0.4.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 0.5.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

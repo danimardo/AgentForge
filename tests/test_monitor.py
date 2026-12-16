@@ -27,3 +27,10 @@ class Monitor(unittest.TestCase):
         query.assert_called_once_with("poll")
         query.side_effect = OSError()
         self.assertEqual(m.quotas(self.db, "retry")["accounts"], first["accounts"])
+
+    def test_retention(self):
+        item = {"at": 500, "status": "ok", "name": "a"}
+        m.history(self.db, [item, item], 500)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM history").fetchone()[0], 1)
+        m.history(self.db, [], 500+86400*31)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM history").fetchone()[0], 0)

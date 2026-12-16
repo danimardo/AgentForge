@@ -84,6 +84,48 @@ def query(mode):
     return json.loads(run.stdout)
 
 
+DEFAULTS = {"days": 30, "visible": 60, "active": 300, "idle": 900}
+
+
+def settings(db):
+    return {**DEFAULTS, **get(db, "settings", {})}
+
+
+def history(db, accounts, now):
+    db.execute("""CREATE TABLE IF NOT EXISTS history(
+       name TEXT, at INTEGER, data TEXT, PRIMARY KEY(name,at))""")
+    days = settings(db)["days"]
+    cutoff = now - days * 86400
+    db.execute("DELETE FROM history WHERE at < ?", (cutoff,))
+    if days:
+        for a in accounts:
+            if a["status"] == "ok" and a["at"] and cutoff <= a["at"] <= now+60:
+                db.execute("INSERT OR IGNORE INTO history VALUES(?,?,?)",
+                           (a["name"], a["at"], json.dumps(a)))
+
+
+def configure(db, args):
+    with db:
+        cfg = settings(db)
+        if args == ["clear"]:
+            history(db, [], int(time.time()))
+            db.execute("DELETE FROM history")
+            db.execute("DELETE FROM state WHERE k='accounts'")
+            for table in ("events", "activity"):
+                if db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
+                    db.execute("DELETE FROM " + table)
+        elif args:
+            key, raw = args
+            value = int(raw)
+            if key not in cfg or not (0 <= value <= 365 if key == "days" else 60 <= value <= 86400):
+                raise ValueError("days 0..365, intervals 60..86400")
+            cfg[key] = value
+            put(db, "settings", cfg)
+            if key == "days":
+                history(db, [], int(time.time()))
+        print(json.dumps(cfg))
+
+
 def quotas(db, mode, interval=60):
     now = int(time.time())
     db.execute("BEGIN IMMEDIATE")
@@ -104,6 +146,7 @@ def quotas(db, mode, interval=60):
     except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError):
         error = True
     with db:
+        history(db, prev, now)
         put(db, "accounts", prev)
         put(db, "lease", 0)
         put(db, "error", error)
@@ -115,8 +158,13 @@ def quotas(db, mode, interval=60):
 def main():
     db = connect()
     mode = sys.argv[1]
-    if mode in ("poll", "cache", "retry", "renew"):
-        print(json.dumps(quotas(db, mode)))
+    if mode == "settings":
+        configure(db, sys.argv[2:])
+    elif mode in ("poll", "cache", "retry", "renew", "active", "idle"):
+        cfg = settings(db)
+        period = cfg.get(mode, cfg["visible"])
+        result = quotas(db, "poll" if mode in ("active", "idle") else mode, period)
+        print(json.dumps(dict(result, settings=cfg)))
     else:
         raise ValueError("unknown action")
 

@@ -52,7 +52,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 0.4.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 0.5.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -67,7 +67,7 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 0.4.0
+### Cómo utilizar el panel 0.5.0
 
 **Lectura rápida**. Busca la fase pendiente en amarillo y el porcentaje en negrita. La parte tenue de la barra representa las casillas pendientes. El color de acento identifica la pestaña seleccionada, los agentes que trabajan y la actividad actual. El coordinador lleva el color de Claude. El magenta destaca esfuerzos altos (`high`, `xhigh` o `max`).
 
@@ -294,3 +294,7 @@ Conserva el repositorio y una copia privada de docs/interno y docs/evidencia. La
 ## Entrega 1 · Cuotas interactivas de CCAM
 
 Abre `/agentforge quotas` o Más → Cuotas. Pulsa una cuenta para ver el consumo, las ventanas por modelo y los reinicios locales. ★ señala el perfil CCAM activo. Orden alterna seis criterios y se guarda por proyecto. Combinado utiliza el mayor consumo de ambas ventanas. El guion indica dato ausente. Actualizar reintenta la consulta. Renovar pide confirmación durante 30 segundos y afecta a todas las sesiones compatibles con `ccam usage --refresh`. Requiere Python 3.11+ y CCAM en PATH. Nunca cambia de perfil.
+
+## Entrega 2 · Historial y muestreo compartido
+
+Desde F:\Apps\AgentForge ejecuta `python -I plugin/monitor.py settings` para ver los valores. Añade `days 30` para la retención, `visible 60`, `active 300` o `idle 900` para los segundos de cada estado. `days 0` suspende el histórico y purga las muestras. `clear` borra el historial compartido, que volverá a crecer si sigue activo. Cierra las sesiones antes de borrar. La caché operativa es independiente. Los datos se guardan en `%LOCALAPPDATA%\AgentForge\monitor.sqlite`. El panel consulta tras el arranque y deja de programar consultas al cerrar Claude. No hay servicio residente.

@@ -1,12 +1,12 @@
 # Estado y decisiones de AgentForge
 
-16 de diciembre de 2026 · Panel local 0.2.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+16 de diciembre de 2026 · Panel local 0.3.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Al retomar
 
 La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La arquitectura general necesita su visto bueno antes de instrumentar.
 
-**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. Se validaron nueve escenarios con Claude Code y ocho pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
+**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 0.3.0 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 15 escenarios del complemento y ocho pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
 
 ## Decisiones de la entrevista
 
@@ -28,6 +28,10 @@ La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de 
 ## Integración local aprobada (48–52)
 
 Plugin de usuario, detección por raíz, preferencia local y visualización inicial sin migrar proyectos. El catálogo local apunta al repositorio de AgentForge. Los niveles avanzados, la telemetría compartida y las migraciones permanecen pendientes.
+
+## Supervisión del equipo (53–66)
+
+Consulta el [alcance comprobado y pendiente](../specs/003-supervision/spec.md). Se verificó el arranque real en LexVox. Los datos de agentes concurrentes se probaron con eventos simulados. Falta validar dos sesiones independientes de CCAM que acepten compartir sus señales y medir sobrecarga.
 
 ## Riesgos abiertos
 

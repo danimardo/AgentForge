@@ -29,7 +29,7 @@ En la carpeta de la aplicación ejecuta `claude`. Si ya tienes sesiones abiertas
 | Análisis de espera, ejecución y compilación por fase | Disponible |
 | Inventario de prompts y biblioteca común con huellas y líneas | Disponible |
 | Demostración sintética y pruebas automatizadas | Disponibles |
-| Panel de Claude Code 0.2.0 | Disponible para pruebas locales |
+| Panel de Claude Code 0.3.0 | Disponible para pruebas locales |
 | Telemetría centralizada y OpenObserve | En diseño |
 | Generador de paquetes, migraciones y optimizador de delegación | Planificados |
 | Manuales de aplicaciones y vídeo incremental | Módulo opcional planificado |
@@ -126,7 +126,9 @@ Se utilizará Spec Kit para definir cada incremento y su aceptación. El reposit
 
 ### Panel del terminal
 
-El Mod muestra casillas de las especificaciones, actividad de herramientas, llamadas a subagentes, solicitudes de aclaración y señales de verificación. Usa eventos locales sin pedir inferencias para redibujar. No acredita la calidad de las entregas. Falta validar la colocación en una sesión interactiva real. [API de Mods](https://code.claude.com/docs/en/plugins/mods/overview).
+La [versión 0.3.0](specs/003-supervision/spec.md) incorpora navegación adaptable, selección de especificaciones, roles, modelo y esfuerzo, controles reconocidos, consumo observado y señales locales optativas. Abre `/agentforge config` para cambiar la presentación. El historial de agentes es local a la sesión. La etiqueta de configuración no garantiza el esfuerzo aplicado a cada petición.
+
+Se ha comprobado el arranque en LexVox. Las pruebas del complemento simulan delegaciones y respuestas sin consultar un modelo externo. Sigue pendiente validar la concurrencia entre cuentas en uso real. [API de Mods](https://code.claude.com/docs/en/plugins/mods/overview).
 
 ### Optimización de trabajo y verificación
 

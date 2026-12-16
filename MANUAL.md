@@ -42,7 +42,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 0.2.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 0.3.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -57,17 +57,38 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Qué verás
+### Cómo utilizar el panel 0.3.0
 
-- **Resumen** muestra raíz, rama, indicación de worktree cuando Git la proporciona, casillas marcadas y pendientes, actividad y avisos. El porcentaje se basa en casillas. No predice el esfuerzo restante.
-- **Tareas** permite paginar las especificaciones con ‹ y ›. Si trabajas en otra rama o worktree, los números pueden cambiar. Las casillas anidadas cuentan. Los ejemplos delimitados por bloques de código no cuentan.
-- **Actividad** muestra las últimas herramientas, llamadas Agent en curso y controles reconocidos por el texto de órdenes de Bash o PowerShell. Una llamada en segundo plano puede terminar antes de que finalice el agente. OK indica el resultado de la llamada, no que la aplicación esté validada. Los scripts opacos y las pruebas abiertas en otra terminal pueden quedar fuera.
-- **Aclaración pendiente** aparece mientras Claude espera una respuesta de AskUserQuestion. Responde en el diálogo de Claude. Las preguntas escritas en texto libre no generan ese evento.
+En una sesión actualizada abre `/agentforge`. Para reconocer la versión nueva, busca **General**, **Agentes** y **Más** en la cabecera. La primera vista se adapta al espacio. Si una pestaña no cabe, búscala en **Más**. Para recuperar el foco del panel, vuelve a escribir `/agentforge`.
+
+**Ejemplo en LexVox.** Entra en Tareas, recorre las páginas con las flechas y selecciona una especificación. Volverás a General con sus cifras y su primera sección pendiente. El indicador porcentual inferior sigue contando todo el proyecto. Si estás en main y no has elegido nada, el panel no adivina la especificación. Una rama cuyo último componente coincide exactamente con el nombre de una carpeta permite elegirla automáticamente.
+
+| Vista | Qué mirar |
+|---|---|
+| General | Proyecto, perfil CCAM si está disponible, rama, especificación, progreso de casillas y equipo. El botón Actualizar relee las tareas |
+| Agentes | Selecciona A1, A2, etc. para ver detalles. A1 › A2 indica que A1 delegó en A2. Abre Historial para consultar los últimos agentes terminados o sin confirmar |
+| Tareas | Selecciona una especificación y consulta el total local. Las casillas anidadas cuentan y los ejemplos delimitados por bloques de código se omiten |
+| Tests | Comprueba si hay una ejecución de Nextest, Cargo, Playwright, Vitest u otro comando reconocido, su duración y su estado |
+| Actividad | Operaciones en curso y las últimas 20 operaciones observadas. No se copian las órdenes completas ni sus resultados |
+| Eficiencia | Tokens observados desde la carga del Mod y contexto cuando llega la señal. La sesión puede incluir trabajo anterior a la carga que aquí no se cuenta |
+| Sesiones | Estado local reciente de otros participantes que comparten el mismo almacén. Las señales con 20 segundos de antigüedad dejan de mostrarse |
+| Alertas | Preguntas, esperas, errores recientes y problemas de lectura. Responde en el diálogo nativo de Claude |
+| Ajustes | Mostrar u ocultar bloques, compactar el equipo, recordar pestaña, elegir un acceso prioritario y configurar la visibilidad de sesión |
+
+**Modelo y esfuerzo.** La sesión principal recibe la etiqueta Coordinador. Para los subagentes se utiliza su tipo declarado, por ejemplo implementador o revisor. La ficha distingue la última petición de la configuración. Si ves «solicitado», solo está confirmada la orden de delegación. «Esfuerzo sin confirmar» significa que no ha llegado un nivel explícito. No equivale a low. Contrasta los datos con `/tasks` y `/effort`. Una reanudación puede cambiar los identificadores cortos.
+
+**Cuándo esperar.** Si hay un control en curso, la banda encima del prompt lo indica incluso con el panel cerrado. La línea de Claude HUD se conserva. OK solo indica que la llamada devolvió éxito. Un trabajo en segundo plano necesita confirmación independiente. El panel no sabe todavía si el escritorio está libre, si el coordinador está bloqueado o si ya ha terminado la compilación. No se muestran tiempos restantes ni porcentajes de ejecución inventados. Las órdenes compuestas se clasifican de forma aproximada.
+
+**Personalización.** Escribe `/agentforge config`. Pulsa Acceso para rotar la pestaña prioritaria. Recordar pestaña se aplica a nuevas sesiones. Las preferencias se asocian a la ruta del proyecto en el almacén del plugin, que puede estar compartido por los perfiles de CCAM. El cambio no obliga a las sesiones ya abiertas a recargar sus ajustes.
+
+**Privacidad.** El intercambio de estados se inicia desactivado. Para probarlo, habilita Compartir estado en las sesiones participantes. Se guarda una señal local con hora, proyecto, perfil, estado y número de agentes, bajo una clave asociada a la sesión. No incluye texto del encargo, conversación, código ni respuestas. El listado oculta señales antiguas y el cierre normal intenta retirar la señal. Un cierre abrupto puede dejar datos en el almacén. Para no publicar la señal, vuelve a privado en cada sesión abierta. La instalación convencional y los perfiles CCAM pueden usar almacenes separados.
+
 
 | Dentro de Claude Code | Resultado |
 |---|---|
 | `/agentforge` | Abrir o enfocar el panel |
 | `/agentforge refresh` | Releer la rama y las casillas tras cambios externos |
+| `/agentforge config` | Abrir los ajustes de visualización y privacidad |
 | `/agentforge off` | Cerrar y guardar desactivación para esta raíz |
 | `/agentforge on` | Volver a activarlo en esta raíz |
 | Esc con el panel enfocado | Cerrar la vista sin desactivarla para el futuro |

@@ -3,9 +3,16 @@ const pane = {plugin:'agentforge',component:'Pane',requestId:'agentforge',surfac
  viewport:{columns:165,rows:42,isFullscreen:true},props:{title:'AgentForge',isFocused:true,bodyColumns:42,
  placement:'inline',scroll:{offset:0,bodyRows:24},view:{}}} as const
 
-function setup(on, saved = new Map(), project=true, tool=()=>({result:'ok'})) {
+function setup(on, saved = new Map(), project=true, tool=()=>({result:'ok'}), agents=[]) {
  const clock=mock.clock(on)
  const opened = []
+ on('settings.read',()=>({value:{effortLevel:'medium'}}))
+ on('session.model',()=>({value:'claude-sonnet'}))
+ on('session.id',()=>({value:'my-session'}))
+ on('env.get',()=>({value:'demo'}))
+ on('agent.list',()=>({value:agents}))
+ on('store.delete',($,e)=>{saved.delete(e.key);return {value:undefined}})
+ on('store.keys',()=>({value:[...saved.keys()]}))
  on('session.start',()=>({cwd:'/demo'}))
  on('command.register',()=>({value:undefined}))
  on('store.get',($,e)=>({value:saved.get(e.key)}))
@@ -29,7 +36,7 @@ test('Apertura automática y navegación',async ($,on)=>{
  const ui=await $.ui.mount(pane)
  expect(await ui.find({type:'Text',text:/1\/2 marcadas/})).toBeDefined()
  await ui.press({key:'specs'})
- expect(await ui.find({type:'Text',text:/001-prueba/})).toBeDefined()
+ expect(await ui.find({key:'pick-0'})).toBeDefined()
  await ui.unmount()
 })
 test('Desactivar y reactivar explícitamente',async ($,on)=>{
@@ -91,7 +98,7 @@ test('La llamada de subagente es visible y conserva su respuesta',async ($,on)=>
  await ready
  try{
   const ui=await $.ui.mount(pane)
-  expect(await ui.find({type:'Text',text:/Agent activas · 1/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/Agente · solicitado/})).toBeDefined()
   await ui.unmount()
  } finally {release();expect((await task).result).toBe('fin')}
 })
@@ -101,5 +108,92 @@ test('Errores de verificación en pantalla compacta',async ($,on)=>{
  await $.tool.call({tool:'Bash',command:'pnpm playwright test'})
  const ui=await $.ui.mount({...pane,props:{...pane.props,bodyColumns:26}})
  expect(await ui.find({type:'Text',text:/E2E · error/})).toBeDefined()
+ await ui.unmount()
+})
+test('Agentes reales por id, modelo de la última petición y esfuerzo numérico',async ($,on)=>{
+ const agent={id:'ab',type:'implementador',status:'running',model:'sonnet',effort:'low',
+   description:'T074 tarea privada',startTime:0,lastRequest:{model:'claude-opus',effort:'high'}}
+ const child={id:'cd',parentId:'ab',type:'revisor',status:'waiting',model:'haiku',effort:2,startTime:0}
+ const {clock}=setup(on,new Map(),true,undefined,[agent,child])
+ await $.session.start(start)
+ await clock.advance(101)
+ const ui=await $.ui.mount(pane)
+ expect(await ui.find({type:'Text',text:/Opus · high/})).toBeDefined()
+ await ui.press({key:'agents'})
+ expect(await ui.find({type:'Text',text:/Haiku · 2/})).toBeDefined()
+ await ui.press({key:'agent-A1'})
+ expect(await ui.find({type:'Text',text:/Más detalles/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/tarea privada/})).toBeUndefined()
+ await ui.unmount()
+})
+test('El flujo se devuelve intacto y suma salida una vez',async ($,on)=>{
+ setup(on)
+ on('turn.step',async function* ($,e){
+  yield {kind:'text',index:0,text:'ok'}
+  return {turnId:e.turnId,index:0,answer:'ok',toolUses:[],stopReason:'end_turn',
+   usage:{model:'claude-sonnet',input_tokens:2,output_tokens:33,cache_read_input_tokens:100,cache_creation_input_tokens:40}}
+ })
+ await $.session.start(start)
+ const stream=$.turn.step({turnId:'t',index:0,model:'claude-sonnet',effort:'high',messageCount:1})
+ expect((await stream.next()).value.text).toBe('ok')
+ expect((await stream.next()).value.answer).toBe('ok')
+ const ui=await $.ui.mount(pane)
+ expect(await ui.find({type:'Text',text:/Sonnet · high/})).toBeDefined()
+ await ui.press({key:'more'})
+ await ui.press({key:'usage'})
+ expect(await ui.find({type:'Text',text:/salida 33/})).toBeDefined()
+ await ui.unmount()
+})
+test('Configuración y privacidad por defecto',async ($,on)=>{
+ const store=new Map()
+ const {clock}=setup(on,store)
+ await $.session.start(start)
+ await clock.advance(5100)
+ expect(store.has('af3:my-session')).toBe(false)
+ await $.command.run({command:'agentforge',args:'config'})
+ const ui=await $.ui.mount(pane)
+ await ui.press({key:'pref-progress'})
+ expect(store.get('view:project:/demo').progress).toBe(false)
+ await ui.press({key:'privacy'})
+ await clock.advance(5100)
+ expect(store.has('af3:my-session')).toBe(true)
+ await ui.press({key:'privacy'})
+ expect(store.has('af3:my-session')).toBe(false)
+ await ui.unmount()
+})
+test('La especificación elegida aparece en General',async ($,on)=>{
+ const {clock}=setup(on)
+ await $.session.start(start)
+ await clock.advance(101)
+ const ui=await $.ui.mount(pane)
+ await ui.press({key:'specs'})
+ await ui.press({key:'pick-0'})
+ expect(await ui.find({type:'Text',text:/Elegida · 001-prueba/})).toBeDefined()
+ await ui.unmount()
+})
+test('Menú estrecho, acceso elegido y vuelta a la última pestaña',async ($,on)=>{
+ const prefs=new Map([['view:project:/demo',{remember:true,open:'tests',pin:'tests'}]])
+ setup(on,prefs)
+ await $.session.start(start)
+ const ui=await $.ui.mount({...pane,props:{...pane.props,bodyColumns:25}})
+ expect(await ui.find({key:'tests'})).toBeDefined()
+ await ui.press({key:'more'})
+ await ui.press({key:'alerts'})
+ expect(prefs.get('view:project:/demo').open).toBe('alerts')
+ await ui.unmount()
+})
+test('Sesiones recientes sin compartir código ni contar señales caducadas',async ($,on)=>{
+ const prefs=new Map<string,any>([['view:project:/demo',{share:'shared'}],
+  ['af3:other',{at:50,project:'Otra',profile:'beta',agents:1,state:'activo'}],
+  ['af3:old',{at:-30000,project:'Caducada',agents:9}]])
+ const {clock}=setup(on,prefs)
+ await $.session.start(start)
+ await clock.advance(201)
+ const ui=await $.ui.mount(pane)
+ await ui.press({key:'more'})
+ await ui.press({key:'sessions'})
+ expect(await ui.find({type:'Text',text:/Otra · beta/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/Caducada/})).toBeUndefined()
+ expect(Object.keys(prefs.get('af3:my-session')).sort().join(',')).toBe('agents,at,profile,project,state')
  await ui.unmount()
 })

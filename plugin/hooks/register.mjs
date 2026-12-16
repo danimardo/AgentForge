@@ -109,6 +109,24 @@ function totals() {
 let knownAgents=false, agents=[], profile='', started=0, now=0, tick, polling=false, principal={}, cpuState='idle'
 let context=null, records=[], picked='', detail='', prefs={}, peers=[], identity='', lastSync=0
 let idMap=new Map(), samples=new Map(), epoch=0
+let queue=[], sequence=0, technology='', flushing=false, lost=0
+function measure(kind,start,finish,data) {
+  const spec=specs.find(s=>branch.split(' · ')[0].split('/').pop()===s.name)
+  const phase=spec?.phases?.findIndex(x=>x.name&&x.done<x.total)??-1
+  queue.push({id:identity+'-'+started+'-'+(++sequence),session:identity,profile:profile||'local',
+    project:root.split('/').pop(),technology,spec:spec?.name||'—',phase:phase<0?'—':String(phase+1),
+    parallel:knownAgents?agents.filter(a=>a.status==='running').length:null,
+    kind,start,finish,...data})
+  if(queue.length>2000){queue.shift();lost++}
+}
+async function flush($) {
+  if(flushing||!queue.length) return
+  const token=epoch, events=queue.splice(0)
+  flushing=true
+  try {await backend($,'events',{events})}
+  catch {if(token===epoch){queue=events.concat(queue);lost+=Math.max(0,queue.length-2000);queue=queue.slice(-2000)}}
+  finally {if(token===epoch) flushing=false}
+}
 let stats=[]
 async function loadStats($) {
   try {stats=(await backend($,'stats')).trends} catch {stats=null}
@@ -291,6 +309,11 @@ async function sample($) {
 }
 async function startMonitor($) {
   const token=epoch
+  try {
+    technology='—'
+    for(const [file,tech] of [['src-tauri','Tauri'],['wails.json','Wails'],['svelte.config.js','SvelteKit'],['svelte.config.ts','SvelteKit']])
+      if(await $.fs.exists(root+'/'+file)){technology=tech;break}
+  } catch {}
   try {profile=clean(await $.env.get('CCAM_PROFILE')||'')} catch {}
   try {principal.model=await $.session.model()} catch {}
   try {
@@ -311,10 +334,11 @@ async function startMonitor($) {
     if (!enabled || token!==epoch) return
     now=await $.clock.now()
     turns++
+    if(turns%30===0) await flush($)
     if(visible&&tab==='quotas') {
       if(now>=dueAt) fetchQuota($,dueAt?'poll':'cache')
     } else {
-      const mode=live.size||agents.some(a=>a.status==='running')||cpuState==='working'?'active':'idle'
+      const mode=live.size||agents.some(a=>a.status==='running')||cpuState==='busy'?'active':'idle'
       const period=quota.settings?.[mode]||(mode==='active'?300:900)
       if(now-(lastPoll||started)>=period*1000 || (!lastPoll&&turns===10)) fetchQuota($,mode)
     }
@@ -323,6 +347,8 @@ async function startMonitor($) {
   })
 }
 async function stopMonitor($) {
+  await flush($)
+  queue=[];lost=0;flushing=false
   lastPoll=0;visible=false;pending='';quota={};dueAt=0;expand='';confirmUntil=0
   epoch++; tick?.cancel();tick=undefined
   if (identity && prefs.share==='shared') try {await $.store.delete(identity)} catch {}
@@ -487,6 +513,7 @@ function draw($,e) {
   } else if (tab==='usage') {
     out.push(line('Peticiones desde la carga',{bold:true}))
     if (context!=null) out.push(line('Contexto · '+context+' %'))
+    if(lost) out.push(line('Eventos perdidos · '+lost,attention))
     if (!samples.size) out.push(line('Sin consumo observado'))
     for (const [key,x] of samples) {
       out.push(line(key==='main'?'Coordinador':idMap.get(key)||'Subagente',{bold:true}),
@@ -540,7 +567,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 0.6.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 0.7.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -572,6 +599,7 @@ export function register(on) {
     }
     if(/^report( (today|week|month))?$/.test(arg)) {
       try {
+        await flush($)
         const r=await backend($,'report',{period:arg.split(' ')[1]||'week'})
         return {text:'Informe local · '+r.path+'\\index.html'}
       } catch {return {text:'Error al generar informe · revisar Python y permisos locales'}}
@@ -588,7 +616,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 0.6.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 0.7.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}
@@ -607,12 +635,18 @@ export function register(on) {
   on('turn.step',async function* ($,e,next){
     const token=epoch
     if (enabled&&!e.agentId) principal={model:e.model,effort:e.effort}
+    const begin=enabled?await $.clock.now():0
     const result=yield* next(e)
     if (enabled && token===epoch && result?.usage) {
       const k=e.agentId||'main', u=result.usage
       const x=samples.get(k)||{input:0,output:0,cache:0,written:0}
       x.input+=u.input_tokens||0;x.output+=u.output_tokens||0;x.cache+=u.cache_read_input_tokens||0;x.written+=u.cache_creation_input_tokens||0
       samples.set(k,x)
+      const agent=agents.find(a=>a.key===idMap.get(k))
+      measure('turn',begin,await $.clock.now(),{agent:e.agentId?idMap.get(k)||'—':'principal',
+        role:e.agentId?agent?.role||'Agente':'Coordinador',model:compactModel(u.model||e.model),
+        effort:effort(e.effort),input:u.input_tokens,output:u.output_tokens,
+        cache:u.cache_read_input_tokens,written:u.cache_creation_input_tokens})
       if (!e.agentId && u.model) principal.model=u.model
       redraw($)
     }
@@ -643,6 +677,7 @@ export function register(on) {
           item.end=await $.clock.now()
           item.state=!result?'interrumpida':result.deny?'denegada':result.isError?'error':
             e.run_in_background?'segundo plano · sin confirmar':'OK'
+          if(item.check) measure('check',item.start,item.end,{check:item.name,state:item.state})
           records.unshift(item);records=records.slice(0,20)
           checks=checks.filter((x,i)=>!x.end||i<15)
           if (['Write','Edit','MultiEdit','Bash','PowerShell'].includes(name) &&

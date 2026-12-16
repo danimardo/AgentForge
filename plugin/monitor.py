@@ -96,7 +96,12 @@ def history(db, accounts, now):
        name TEXT, at INTEGER, data TEXT, PRIMARY KEY(name,at))""")
     days = settings(db)["days"]
     cutoff = now - days * 86400
-    db.execute("DELETE FROM history WHERE at < ?", (cutoff,))
+    db.execute("CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, at INTEGER, data TEXT)")
+    db.execute("CREATE INDEX IF NOT EXISTS by_time ON events(at)")
+    for table in ("events", "history"):
+        db.execute("DELETE FROM "+table+" WHERE at < ?", (cutoff,))
+        if not days:
+            db.execute("DELETE FROM "+table)
     if days:
         for a in accounts:
             if a["status"] == "ok" and a["at"] and cutoff <= a["at"] <= now+60:
@@ -155,6 +160,51 @@ def quotas(db, mode, interval=60):
     return dict(accounts=prev, busy=False, error=error)
 
 
+FIELDS = "profile project technology spec phase session agent role model effort parallel kind check state start finish input output cache written".split()
+
+
+def save_events(db, rows):
+    import hashlib
+    now = int(time.time())
+    with db:
+        history(db, [], now)
+        days = settings(db)["days"]
+        if not days:
+            return
+        for row in rows:
+            event = {k: row.get(k) for k in FIELDS}
+            key = hashlib.sha256(row["id"].encode()).hexdigest()
+            event["session"] = hashlib.sha256(row["session"].encode()).hexdigest()[:12]
+            at = int(event["finish"]/1000)
+            if now-days*86400 <= at <= now+60:
+                db.execute("INSERT OR IGNORE INTO events VALUES(?,?,?)", (key, at, json.dumps(event)))
+
+
+METRICS = """
+<h2>Actividad observada</h2><p>Filtra y agrupa las peticiones y controles. Los tiempos se suman por evento y pueden solaparse. Las cuotas superiores pertenecen a la cuenta completa.</p>
+<label>Agrupar por <select id="group"></select></label> <input id="filter" placeholder="Filtrar por nombre o sesión">
+<section id="totals"></section>
+<script>
+const dimensions={project:'Proyecto',profile:'Cuenta',session:'Sesión',technology:'Tecnología',spec:'Especificación',phase:'Fase pendiente',role:'Rol',agent:'Agente',model:'Modelo',effort:'Esfuerzo',parallel:'Simultáneos',check:'Control'}
+const group=el('group'),filter=el('filter')
+for(const [key,name] of Object.entries(dimensions))group.add(new Option(name,key))
+function aggregate(){
+ const sums=new Map()
+ for(const r of data.events){
+  if(!Object.keys(dimensions).some(k=>String(r[k]??'').toLowerCase().includes(filter.value.toLowerCase())))continue
+  const key=r[group.value]??'—', a=sums.get(key)||[0,0,0,0,0,0,0,0]
+  a[0]+=Number(r.kind==='turn')
+  for(const [i,k] of ['input','output','cache','written'].entries())a[i+1]+=r[k]||0
+  a[r.kind==='turn'?5:6]+=Math.max(0,r.finish-r.start)
+  a[7]+=Number(r.state==='error')
+  sums.set(key,a)
+ }
+ table(el('totals'),[dimensions[group.value],'Peticiones','Entrada','Salida','Lectura caché','Escritura caché','Modelo (s)','Controles (s)','Errores'],Array.from(sums,([key,a])=>[key,...a.slice(0,5),Math.round(a[5]/1000),Math.round(a[6]/1000),a[7]]))
+}
+group.onchange=filter.oninput=aggregate;aggregate()
+</script>"""
+
+
 def since(period):
     today = dt.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
     return int(today.timestamp()) if period == "today" else int(time.time()) - {"week":7, "month":30}[period]*86400
@@ -195,11 +245,13 @@ def report(db, period, export):
         return {"trends": data["trends"]}
     dest = folder() / "reports" / (period+"-"+dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
     dest.mkdir(parents=True)
+    data["events"] = [json.loads(r[0]) for r in db.execute("SELECT data FROM events WHERE at>=? ORDER BY at", (since(period),))]
+    csvfile(dest/"actividad.csv", FIELDS, ([e[k] for k in FIELDS] for e in data["events"]))
     raw = json.dumps(data, ensure_ascii=False)
     (dest/"datos.json").write_text(raw, encoding="utf8")
     csvfile(dest/"cuotas.csv", ["Cuenta", "Fecha local", "5h %", "Semanal %"],
             ([a["name"], dt.datetime.fromtimestamp(a["at"]).isoformat(), a["five"]["p"], a["week"]["p"]] for a in rows))
-    (dest/"index.html").write_text(HTML.replace("DATA_HERE", raw.replace("<", r"\u003c")), encoding="utf8")
+    (dest/"index.html").write_text(HTML.replace("</html>", METRICS+"</html>").replace("DATA_HERE", raw.replace("<", r"\u003c")), encoding="utf8")
     return {"path": str(dest)}
 
 
@@ -256,7 +308,10 @@ sel.onchange=draw;draw()
 def main():
     db = connect()
     mode = sys.argv[1]
-    if mode in ("stats", "report"):
+    if mode == "events":
+        save_events(db, json.load(sys.stdin)["events"])
+        print("{}")
+    elif mode in ("stats", "report"):
         period = sys.argv[2] if len(sys.argv)>2 else json.load(sys.stdin).get("period", "week")
         print(json.dumps(report(db, period, mode=="report")))
     elif mode == "settings":

@@ -43,3 +43,11 @@ class Monitor(unittest.TestCase):
         result = m.trends(rows+[row(4500, 0, 8000)])[0]
         self.assertIsNone(result['rate'])
         self.assertEqual(result['resets'], 1)
+
+    def test_metadata(self):
+        row = dict(id='abc', session='private', finish=m.time.time()*1000, input=4, command='secret')
+        m.save_events(self.db, [row, row])
+        events = self.db.execute('SELECT data FROM events').fetchall()
+        self.assertEqual(len(events), 1)
+        self.assertNotIn('private', events[0][0])
+        self.assertNotIn('secret', events[0][0])

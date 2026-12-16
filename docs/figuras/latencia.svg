@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="308" viewBox="0 0 1120 308" role="img" aria-labelledby="t d">
+<title id="t">Coste de registrar un enlace nuevo</title><desc id="d">Cien escrituras en el piloto local. La mediana fue 8,55 ms y el percentil 95 fue 9,92 ms.</desc>
+<rect width="1120" height="308" rx="22" fill="#101d2e"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f3f8ff">
+<text x="44" y="52" font-weight="bold" font-size="27">Tiempo por enlace nuevo</text>
+<text x="1074" y="51" text-anchor="end" fill="#94bacf" letter-spacing="2" font-size="16">PILOTO LOCAL   /   100 ESCRITURAS</text>
+<path d="M225 77V218M465 77V218M705 77V218M945 77V218" stroke="#415770" stroke-dasharray="4 5"/>
+<g font-size="21"><text x="44" y="118">Mediana</text><text x="44" y="187">Percentil 95</text></g>
+<rect x="225" y="91" width="513.25" height="37" rx="6" fill="#69e1cb"/>
+<rect x="225" y="160" width="595.04" height="37" rx="6" fill="#a5beff"/>
+<g font-size="22" font-weight="700"><text x="756" y="117">8,55 ms</text><text x="838" y="186">9,92 ms</text></g>
+<g fill="#b0c9db" font-size="18" text-anchor="middle"><text x="225" y="239">0</text><text x="465" y="239">4</text><text x="705" y="239">8</text><text x="945" y="239">12 ms</text></g>
+<text x="44" y="281" font-size="18" fill="#c1d6e5">Se mide la asociación entre ejecución e intento. El tiempo total del agente queda fuera de esta prueba.</text></g></svg>

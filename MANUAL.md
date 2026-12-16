@@ -1,15 +1,52 @@
 # Manual de uso de AgentForge
 
-**Edición inicial · 16 de diciembre de 2026**
+**Panel 1.0.1 · Piloto de trazabilidad · 16 de diciembre de 2026**
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
+## Qué es el panel lateral
+
+**Es un mod de Claude Code que viene dentro del plugin AgentForge.** Si quieres verlo, escribe `/agentforge` en la terminal de Claude Code. Si necesitas actualizarlo, recarga el plugin con `/reload-plugins --force` y vuelve a abrir el panel.
+
+| Pieza | Para qué sirve |
+|---|---|
+| Plugin AgentForge | Paquete que instalas y actualizas en Claude Code. |
+| Mod | Dibuja el panel lateral, sus pestañas y la banda de actividad. |
+| Hooks | Comunican al mod eventos de la sesión, las herramientas y los agentes. |
+| Skill `/agentforge:status` | Consulta puntual del estado de Spec Kit. |
+| CLI de AgentForge | Consulta la memoria y analiza mediciones desde PowerShell. |
+
+## Dónde está el piloto de LexVox
+
+El piloto está preparado en `F:\Apps\AgentForge\.local\pilot-lexvox-006`. El directorio principal `Z:\LexVox` conserva su configuración. Puedes seguir trabajando con normalidad. No tienes que recargar Claude ni activar variables para consultar los resultados.
+
+**Para ver el último ensayo**, ejecuta este bloque desde PowerShell. Primero analiza la muestra original y luego la variante sintética completa.
+
+```powershell
+Set-Location F:\Apps\AgentForge
+$wt = (Resolve-Path .local\pilot-lexvox-006).Path
+$ultimo = Get-ChildItem "$wt\.local\agentforge-*\benchmark.json" |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($ultimo) {
+    $ensayo = Get-Content -Raw -LiteralPath $ultimo.FullName | ConvertFrom-Json
+    $ensayo.fresh
+    python -m audit.trace $ensayo.journal --db $ensayo.db
+    python -m audit.trace $ensayo.fullJournal --db $ensayo.fullDb
+}
+```
+
+En la primera muestra verás tres peticiones, una ejecución y una decisión de aceptación. `complete` será falso porque faltan datos de la caché. En la segunda será verdadero porque el ensayo proporciona todos los campos. Ninguna de las dos es una medición de productividad del usuario.
+
+![Tiempo medido en el ensayo de escritura de enlaces](docs/figuras/latencia.svg)
+
+Puedes [repetir el piloto o revertir la integración](integrations/lexvox/README.md). El siguiente paso en una aplicación real exige asociar cada delegación al intento correcto. No establezcas un único identificador de intento en todas las pestañas de Claude Code.
+
 ## Descubrir las opciones mientras escribes
 
-En la caja de Claude Code escribe `/agentforge` **sin pulsar Intro**. Las sugerencias aparecen debajo de los comandos nativos. Si la lista es corta, añade un espacio para ver la pista `[refresh | config | on | off]`. Al escribir letras se filtran las opciones.
+En la caja de Claude Code escribe `/agentforge` **sin pulsar Intro**. Las sugerencias aparecen debajo de los comandos nativos. Si la lista es corta, añade un espacio para ver la pista `[stats | report | quotas | refresh | config | on | off]`. Al escribir letras se filtran las opciones.
 
 - `/agentforge c` sugiere `config` para abrir los ajustes.
-- `/agentforge r` sugiere `refresh` para releer la rama y las tareas.
+- `/agentforge r` permite elegir entre `report` para generar un informe y `refresh` para releer las tareas.
 - `/agentforge o` permite elegir entre `on` y `off` para activar o desactivar en esta raíz.
 
 Usa las flechas ↑ y ↓ para seleccionar una opción y Tab para completarla. Revisa el texto y pulsa Intro cuando quieras ejecutarlo. La sugerencia por sí sola no cambia la configuración. La entrada `/agentforge:status` es una skill independiente.
@@ -306,7 +343,7 @@ El ejemplo emite dos veces los mismos eventos. Debe quedar una petición, un int
 
 Para comprobar la cobertura actual de una base compatible sin modificarla ejecuta `python -m audit.trace --db RUTA_MODELOS_SQLITE`. Sin diario auxiliar, las ejecuciones aparecen en `unlinked_runs` y los tokens en `unlinked_usage`. No se atribuyen por proximidad temporal. `analysis_ms` mide lectura y cálculo, sin el arranque de Python ni el tiempo de ejecución de los agentes. El parámetro opcional `--archive` guarda una instantánea privada deduplicada en la memoria común. No sumar informes consecutivos.
 
-Consulta el [piloto reversible](specs/006-trazabilidad/piloto.md) antes de utilizar el emisor real. No se ha habilitado en las aplicaciones. El registro auxiliar no depende del panel. Para usarlo no hace falta recargar Claude Code.
+Consulta el [piloto reversible](specs/006-trazabilidad/piloto.md) antes de utilizar el emisor real. Está preparado únicamente en el worktree de prueba. El registro auxiliar no depende del panel. Para usarlo no hace falta recargar Claude Code.
 
 ## Memoria de AgentForge y piloto de LexVox
 

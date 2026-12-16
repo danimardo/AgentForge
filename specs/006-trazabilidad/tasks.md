@@ -4,4 +4,5 @@
 - [x] T003 Resumen por rol, integridad, tiempos, coste observado y cobertura.
 - [x] T004 Pruebas sintéticas y piloto aislado con el arnés original.
 - [x] T005 Propuesta de integración reversible y manual.
-- [ ] T006 Despliegue en un proyecto real, sujeto a autorización posterior.
+- [x] T006 Preparar y probar el puente en un worktree separado. Medir su coste y verificar la reversión.
+- [ ] T007 Activación en la rama principal y validación con delegaciones reales, con autorización posterior.

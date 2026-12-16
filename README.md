@@ -1,16 +1,72 @@
+<p align="center">
+  <img src="docs/figuras/portada.svg" alt="AgentForge · Tiempo, tokens y calidad en el desarrollo asistido con Spec Kit" width="100%">
+</p>
+
+<p align="center">
+  <strong>Panel 1.0.1</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
+</p>
+
+<p align="center">
+  <a href="MANUAL.md">Manual</a>　 /　 <a href="docs/ARQUITECTURA.md">Arquitectura</a>　 /　 <a href="specs/006-trazabilidad/piloto.md">Piloto</a>　 /　 <a href="docs/ESTADO.md">Estado</a>
+</p>
+
 # AgentForge
 
-**Herramientas para medir y mejorar el desarrollo con GitHub Spec Kit y Claude Code.**
+**¿Terminan antes tres agentes que uno cuando también contamos las revisiones y las correcciones?** AgentForge reúne peticiones, tiempos y controles de calidad para evaluar esa pregunta en proyectos con GitHub Spec Kit. Las conclusiones reutilizables se guardan en una biblioteca de conocimiento versionada.
 
-AgentForge nace de una pregunta práctica. Si delegamos una funcionalidad en varios agentes, ¿terminamos antes con la misma calidad? Para responder hay que conocer el tiempo hasta aceptar el trabajo, cuánto contexto se reutiliza, qué se repite y cuánto cuesta integrar, revisar y corregir el resultado.
+| Quiero… | Por dónde empezar |
+|---|---|
+| Ver qué ocurre en mi proyecto | Escribe `/agentforge` en Claude Code. |
+| Ver las cuotas de mis cuentas | Abre `/agentforge quotas` con CCAM. |
+| Entender el consumo de los agentes | Genera `/agentforge report week` y agrupa por rol o sesión. |
+| Consultar lo que hemos aprendido | Prueba `python -m audit.knowledge ask agentes`. |
+| Probar el sistema sin usar IA | Ejecuta `python -m audit.trace_demo` desde la raíz de este repositorio. |
 
-La primera entrega permite auditar registros existentes y localizar reglas repetidas en una biblioteca de prompts. El objetivo a largo plazo es convertir esas mediciones en decisiones operativas reversibles para proyectos Tauri y Capacitor, SvelteKit y Wails.
+## De una tarea a una decisión
 
-[Manual paso a paso](MANUAL.md) · [Estado y decisiones](docs/ESTADO.md) · [Diseño propuesto](docs/ARQUITECTURA.md) · [Especificación 001](specs/001-linea-base/spec.md) · [Tareas](specs/001-linea-base/tasks.md)
+```mermaid
+flowchart LR
+  A["Tarea de Spec Kit"] --> B["Implementación"]
+  B --> C["Pruebas y revisión"]
+  C --> D{"¿Aceptada?"}
+  D -->|Devolución| B
+  D -->|Sí| E["Tiempo y tokens"]
+  E --> F["Evidencia local"]
+  F --> G["Hipótesis"]
+  G --> H["Ensayo y aprobación"]
+  H -.-> A
+  classDef task fill:#153249,color:#effaff,stroke:#83baff
+  classDef learn fill:#103c3b,color:#effffb,stroke:#62dbc6
+  classDef gate fill:#362957,color:#f4efff,stroke:#b09bfb
+  class A,B,C task
+  class D,H gate
+  class E,F,G learn
+```
+
+El **panel lateral** es un **mod** incluido en el **plugin AgentForge**. El plugin se instala y actualiza como una unidad. El mod dibuja el panel y procesa eventos. La *skill* `/agentforge:status` sirve para una consulta puntual. El auditor, el registro de intentos y la biblioteca de conocimiento también se pueden usar desde PowerShell.
 
 ## Trazabilidad de una tarea
 
-Prueba `python -m audit.trace_demo` para ver cómo se enlazan delegaciones, peticiones, controles y aceptación en un entorno temporal. El [contrato común](specs/006-trazabilidad/spec.md) admite un origen independiente o una base compatible de solo lectura. La [propuesta de integración](specs/006-trazabilidad/piloto.md) está pendiente de autorización para el primer proyecto. Este módulo no requiere actualizar el complemento.
+![Dos controles de dos segundos se solapan durante un segundo, con tres segundos de reloj y cuatro acumulados](docs/figuras/solapamiento.svg)
+
+En la [demostración](audit/trace_demo.py), una tarea tarda nueve segundos desde el inicio hasta la aceptación. Sus dos controles ocupan tres de esos segundos. Cada evento se envía dos veces para comprobar que la repetición no duplica el consumo.
+
+## Piloto de integración en LexVox
+
+**Estado actual · probado en un worktree aislado.** El adaptador enlaza la ejecución de un agente con su intento de tarea. Se probaron el lector real de transcripciones y los registradores del arnés con datos de prueba. El proyecto principal conserva su configuración.
+
+![Mediana de 8,55 milisegundos y percentil 95 de 9,92 milisegundos para 100 enlaces nuevos](docs/figuras/latencia.svg)
+
+| Qué se comprobó | Resultado |
+|---|---|
+| Repetición del evento | Una ejecución, tres peticiones únicas y un veredicto. |
+| Desglose de caché incompleto | La tarea conserva su aceptación y el informe avisa de la medición incompleta. |
+| Base auxiliar bloqueada | El registrador original conserva su resultado. |
+| Retirada del adaptador | El worktree vuelve a su estado limpio. |
+
+El gráfico corresponde a una ejecución local con datos sintéticos. La carga del equipo, el disco y la concurrencia afectan al resultado. Determinar si el paralelismo compensa exige comparar tareas equivalentes hasta su aceptación.
+
+[Protocolo y resultados](integrations/lexvox/README.md) · [Contrato común](specs/006-trazabilidad/spec.md) · [Plan de integración](specs/006-trazabilidad/piloto.md)
 
 ## Memoria del desarrollo
 
@@ -141,6 +197,10 @@ La lectura de SQLite se realiza dentro de una transacción de consulta. Los arch
 
 | Ruta | Función |
 |---|---|
+| [plugin](plugin) | Mod, comandos y consulta de estado en Claude Code |
+| [audit/knowledge.py](audit/knowledge.py) | Memoria local y recuperación de aprendizajes |
+| [audit/trace.py](audit/trace.py) | Trazabilidad de intentos y verificaciones |
+| [integrations](integrations) | Adaptadores y piloto de LexVox |
 | [audit/baseline.py](audit/baseline.py) | Adaptador de datos, estadísticas e inventario |
 | [audit/report.py](audit/report.py) | Presentación del informe en Markdown |
 | [audit/demo.py](audit/demo.py) | Generación de datos ficticios y ejecución del recorrido completo |
@@ -151,7 +211,7 @@ La lectura de SQLite se realiza dentro de una transacción de consulta. Los arch
 | [docs](docs) | Decisiones, arquitectura y seguimiento |
 | [CLAUDE.md](CLAUDE.md) | Instrucciones breves para retomar una sesión |
 
-## Cómo se desarrollará AgentForge
+## Desarrollo y mantenimiento
 
 Se utilizará Spec Kit para definir cada incremento y su aceptación. El repositorio incluye la configuración inicial para Claude Code y PowerShell. No es necesario volver a inicializarlo. Antes de actualizar, consultar las capacidades instaladas con `specify version --json` y contrastarlas con las [versiones oficiales de Spec Kit](https://github.com/github/spec-kit/releases).
 
@@ -173,7 +233,7 @@ La fuente maestra prevista reúne políticas y plantillas comunes. Los paquetes 
 
 Cada proyecto podrá activar solo los formatos necesarios. La propuesta relaciona pasos, componentes, requisitos y traducciones con escenas y pistas audiovisuales. Detectar cambios será independiente de regenerar medios. Toda regeneración se solicitará expresamente y los servicios de pago requerirán autorización.
 
-## Hoja de ruta
+## Hoja de ruta histórica
 
 | Etapa prevista | Criterio de avance |
 |---|---|

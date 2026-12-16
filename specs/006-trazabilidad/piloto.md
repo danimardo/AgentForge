@@ -1,6 +1,6 @@
 # Propuesta reversible para LexVox
 
-**Estado**. Validada en aislamiento. No instalada. El siguiente paso requiere autorización para una única tarea en un worktree de prueba. No habilitar a la vez en los tres paquetes de prompts.
+**Estado**. Probada en un [worktree aislado](../../integrations/lexvox/README.md). El proyecto principal aún no la utiliza. La activación en el proyecto principal requiere autorización. No habilitar a la vez en los tres paquetes de prompts.
 
 ## Qué se conserva
 

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="318" viewBox="0 0 1120 318" role="img" aria-labelledby="t d">
+<title id="t">AgentForge</title><desc id="d">Tres ramas de trabajo se reúnen en una verificación. Medición y aprendizaje para proyectos con Spec Kit.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2=".24"><stop stop-color="#101929"/><stop offset="1" stop-color="#112f3a"/></linearGradient>
+ <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#699da4" opacity=".36"/></pattern>
+ <linearGradient id="fg"><stop stop-color="#48d9c5"/><stop offset="1" stop-color="#a1e9ff"/></linearGradient>
+</defs>
+<rect width="1120" height="318" rx="22" fill="url(#bg)"/>
+<rect x="578" width="542" height="318" rx="22" fill="url(#grid)"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<text x="54" y="65" font-size="16" font-weight="700" letter-spacing="3.5" fill="#6de6d0">SPEC KIT   /   DESARROLLO ASISTIDO</text>
+<text x="49" y="157" font-size="84" font-weight="700" letter-spacing="-4" fill="#f3f8ff">Agent<tspan fill="url(#fg)">Forge</tspan></text>
+<text x="54" y="210" font-size="26" fill="#c1d6e5">Cuánto cuesta delegar y cuándo compensa.</text>
+<text x="55" y="265" font-size="18" font-weight="600" fill="#8db1c8">TIEMPO  ·  TOKENS  ·  CALIDAD</text>
+</g>
+<g fill="none" stroke-width="4" stroke-linecap="round">
+<path d="M651 158C730 158 693 65 773 65H851C930 65 899 158 987 158" stroke="#62dbc6"/>
+<path d="M651 158H987" stroke="#99c9ff"/>
+<path d="M651 158C730 158 693 251 773 251H851C930 251 899 158 987 158" stroke="#b09bfb"/>
+</g>
+<g fill="#122738" stroke-width="4">
+<circle cx="651" cy="158" r="11" stroke="#d3edff"/>
+<rect x="784" y="44" width="54" height="42" rx="12" stroke="#62dbc6"/>
+<rect x="784" y="137" width="54" height="42" rx="12" stroke="#99c9ff"/>
+<rect x="784" y="230" width="54" height="42" rx="12" stroke="#b09bfb"/>
+</g>
+<g font-family="monospace" font-size="20" font-weight="bold" text-anchor="middle">
+<text x="811" y="72" fill="#62dbc6">A1</text><text x="811" y="165" fill="#99c9ff">A2</text><text x="811" y="258" fill="#b09bfb">A3</text></g>
+<circle cx="995" cy="158" r="55" stroke="#76e6ce" stroke-width="2" fill="#143a44"/>
+<circle cx="995" cy="158" r="40" fill="#76e6ce"/>
+<path d="M976 157l13 13 24-26" stroke="#112337" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

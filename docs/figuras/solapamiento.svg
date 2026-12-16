@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="372" viewBox="0 0 1120 372" role="img" aria-labelledby="t d">
+<title id="t">Dos pruebas en paralelo</title><desc id="d">Dos pruebas de dos segundos comparten un segundo. En total ocupan tres segundos de reloj y suman cuatro de ejecución.</desc>
+<rect width="1120" height="372" rx="22" fill="#101d2e"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f4f8ff">
+<text x="42" y="53" font-size="28" font-weight="bold">¿Cuánto duran dos pruebas de 2 segundos?</text>
+<text x="1074" y="51" text-anchor="end" fill="#94bacf" letter-spacing="2" font-size="16">EJEMPLO SINTÉTICO</text>
+<path d="M210 114v161m172-161v161m172-161v161m172-161v161" stroke="#476079" stroke-dasharray="4 4"/>
+<rect x="382" y="113" width="172" height="162" fill="#8298cf" opacity=".17"/>
+<g fill="#b0c9db" font-size="19" text-anchor="middle"><text x="210" y="103">0 s</text><text x="382" y="103">1 s</text><text x="554" y="103">2 s</text><text x="726" y="103">3 s</text></g>
+<g font-size="21"><text x="42" y="165">Unitarias</text><text x="42" y="242">Integración</text></g>
+<rect x="210" y="130" width="344" height="51" rx="8" fill="#69e1cb"/>
+<rect x="382" y="207" width="344" height="51" rx="8" fill="#a5beff"/>
+<g fill="#0b2031" text-anchor="middle" font-weight="bold" font-size="22"><text x="382" y="164">2 s</text><text x="554" y="241">2 s</text></g>
+<path d="M382 279v8h172v-8" stroke="#c1ccd9" stroke-width="2" fill="none"/>
+<text x="468" y="321" text-anchor="middle" font-size="20" fill="#c1ccd9">1 s en paralelo</text>
+<rect x="785" y="86" width="296" height="245" rx="16" fill="#1e3348"/>
+<text x="817" y="148" font-size="46" font-weight="bold" fill="#69e1cb">3 s</text>
+<text x="817" y="178" font-size="20">Tiempo de reloj</text>
+<path d="M817 202h228" stroke="#415b74"/>
+<text x="817" y="264" font-size="46" font-weight="bold" fill="#a5beff">4 s</text>
+<text x="817" y="294" font-size="20">Trabajo acumulado</text>
+</g></svg>

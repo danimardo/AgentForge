@@ -362,6 +362,7 @@ sel.onchange=draw;draw()
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8")
     db = connect()
     mode = sys.argv[1]
     if mode == "limits":

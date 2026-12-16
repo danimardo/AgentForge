@@ -3,7 +3,7 @@ const pane = {plugin:'agentforge',component:'Pane',requestId:'agentforge',surfac
  viewport:{columns:165,rows:42,isFullscreen:true},props:{title:'AgentForge',isFocused:true,bodyColumns:42,
  placement:'inline',scroll:{offset:0,bodyRows:24},view:{}}} as const
 
-function setup(on, saved = new Map(), project=true, tool=()=>({result:'ok'}), agents=[]) {
+function setup(on, saved = new Map(), project=true, tool=()=>({result:'ok'}), agents=[], runner=null) {
  const clock=mock.clock(on)
  const opened = []
  on('settings.read',()=>({value:{effortLevel:'medium'}}))
@@ -21,7 +21,7 @@ function setup(on, saved = new Map(), project=true, tool=()=>({result:'ok'}), ag
  on('fs.list',($,e)=>({value:e.path.endsWith('specs') ? [{name:'001-prueba',kind:'directory',isLink:false}] :
  e.path.endsWith('001-prueba') ? [{name:'tasks.md',kind:'file',isLink:false}] : []}))
  on('fs.read',()=>({value:'- [X] T001\n~~~\n- [ ] ejemplo\n~~~\n- [ ] T002'}))
- on('process.run',()=>({value:{exitCode:0,stdout:'rama-demo\n/demo/.git\n/demo/.git\n',stderr:''}}))
+ on('process.run',runner||(()=>({value:{exitCode:0,stdout:'rama-demo\n/demo/.git\n/demo/.git\n',stderr:''}})))
  on('ui.open',($,e)=>{opened.push(e);return {value:{isPlaced:true}}})
  on('ui.close',()=>({value:undefined}))
  on('tool.call',tool)
@@ -218,4 +218,32 @@ test('El autocompletado respeta otras sugerencias y el texto tras el cursor',asy
  expect(result.suggestions).toEqual([{text:'original'}])
  const combined=await $.prompt.autocomplete({text:'/agentforge c',cursor:13,start:12,token:'c'})
  expect(combined.suggestions.map(x=>x.text)).toEqual(['original','config'])
+})
+test('Cuotas despliega cuentas y exige confirmación global',async ($,on)=>{
+ const calls:string[]=[]
+ const {clock}=setup(on,undefined,true,undefined,[],($,e)=>{
+  if(e.argv[0]!=='python')return {value:{exitCode:0,stdout:'demo',stderr:''}}
+  calls.push(e.argv[3])
+  const w={p:45,reset:3600,local:'01/01 01:00'}
+  const accounts=[{name:'otra',status:'logged_out',five:w,week:w,models:[]},
+    {name:'demo',status:'ok',five:w,week:w,models:[{...w,name:'Modelo'}]}]
+  return {value:{exitCode:0,stdout:JSON.stringify({accounts}),stderr:''}}
+ })
+ await $.session.start(start)
+ await clock.advance(101)
+ const ui=await $.ui.mount(pane)
+ await ui.press({key:'more'})
+ await ui.press({key:'quotas'})
+ await clock.advance(100)
+ expect(await ui.find({type:'Text',text:/Modelo/})).toBeDefined()
+ await ui.press({key:'account-1'})
+ expect(await ui.find({type:'Text',text:/Modelo/})).toBeUndefined()
+ await ui.press({key:'renew'})
+ await ui.press({key:'cancel-renew'})
+ expect(calls.includes('renew')).toBe(false)
+ await ui.press({key:'renew'})
+ await ui.press({key:'confirm-renew'})
+ await clock.advance(100)
+ expect(calls.filter(x=>x==='renew').length).toBe(1)
+ await ui.unmount()
 })

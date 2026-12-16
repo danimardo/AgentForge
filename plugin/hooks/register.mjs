@@ -159,7 +159,12 @@ function fetchQuota($,mode) {
     for(const a of quota.accounts||[]) for(const w of [a.five,a.week,...a.models])
       if(w.reset*1000>now) dueAt=Math.min(dueAt,w.reset*1000)
     redraw($)
-    if(mode==='cache'&&visible&&tab==='quotas') fetchQuota($,'poll')
+    if(mode==='cache'&&visible&&tab==='quotas'&&!quota.busy) {
+      const ages=(quota.accounts||[]).filter(a=>a.status==='ok').map(a=>now-a.at*1000)
+      const oldest=Math.max(...ages)
+      if(!ages.length||oldest>=60000||quota.error) fetchQuota($,'poll')
+      else dueAt=Math.min(dueAt,now+60000-oldest)
+    }
   })
 }
 function sortAccounts(accounts,order) {
@@ -503,7 +508,7 @@ function draw($,e) {
           '↻ '+span(left)+' · '+w.local,left>0&&left<=900?attention:{dimColor:true}))
       }
     }
-    if(!pending) {
+    if(!pending&&!quota.busy) {
       out.push(button('retry','Actualizar / reintentar',()=>fetchQuota($,'retry')))
       if(confirmUntil>now) out.push(line('Todas las sesiones compatibles',attention),
         button('confirm-renew','Confirmar renovación global',()=>{confirmUntil=0;fetchQuota($,'renew')}),
@@ -567,7 +572,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 0.9.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 1.0.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -591,6 +596,7 @@ export function register(on) {
   on('command.run',{command:'agentforge'},async ($,e)=>{
     const arg=(e.args||'').trim().toLowerCase()
     if (!root || !projectKey) return {text:'AgentForge no pudo identificar el proyecto.'}
+    confirmUntil=0
     if (arg==='off') {
       await $.store.set(projectKey,false)
       timer?.cancel(); timer=undefined; loading=false; enabled=false; await stopMonitor($);generation++; live.clear(); specs=[]; checks=[]
@@ -616,7 +622,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 0.9.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 1.0.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

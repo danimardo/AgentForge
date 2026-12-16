@@ -52,7 +52,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 0.9.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 1.0.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -67,7 +67,7 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 0.9.0
+### Cómo utilizar el panel 1.0.0
 
 **Lectura rápida**. Busca la fase pendiente en amarillo y el porcentaje en negrita. La parte tenue de la barra representa las casillas pendientes. El color de acento identifica la pestaña seleccionada, los agentes que trabajan y la actividad actual. El coordinador lleva el color de Claude. El magenta destaca esfuerzos altos (`high`, `xhigh` o `max`).
 
@@ -84,6 +84,8 @@ En una sesión actualizada abre `/agentforge`. Para reconocer la versión nueva,
 | Tareas | Selecciona una especificación y consulta el total local. Las casillas anidadas cuentan y los ejemplos delimitados por bloques de código se omiten |
 | Tests | Comprueba si hay una ejecución de Nextest, Cargo, Playwright, Vitest u otro comando reconocido, su duración y su estado |
 | Actividad | Operaciones en curso y las últimas 20 operaciones observadas. No se copian las órdenes completas ni sus resultados |
+| Cuotas | `/agentforge quotas` muestra cuentas, ventanas y reinicios. Selecciona la cuenta para desplegarla |
+| Estadísticas | `/agentforge stats` resume la última semana. Genera un informe con `/agentforge report week` |
 | Eficiencia | Tokens observados desde la carga del Mod y contexto cuando llega la señal. La sesión puede incluir trabajo anterior a la carga que aquí no se cuenta |
 | Sesiones | Estado local reciente de otros participantes que comparten el mismo almacén. Las señales con 20 segundos de antigüedad dejan de mostrarse |
 | Alertas | Preguntas, esperas, errores recientes y problemas de lectura. Responde en el diálogo nativo de Claude |
@@ -291,6 +293,18 @@ python -m audit.demo
 
 Conserva el repositorio y una copia privada de docs/interno y docs/evidencia. La carpeta .local/demo es reproducible. Los cortes de .local/cortes son históricos y pueden contener información de tu trabajo. No uses git add -f para subirlos. El manual se actualizará conforme se habiliten nuevas funciones.
 
+## Guía de cuotas y análisis
+
+Empieza en la terminal de tu proyecto, por ejemplo LexVox. Tras recargar el complemento, escribe `/agentforge quotas`. Si usas Claude sin CCAM, el panel puede listar las cuentas sin saber cuál está activa. Para tener Cuotas junto a General usa `/agentforge config` y pulsa Acceso hasta ver Cuotas. Para abrir el informe usa la ruta que imprime Claude Code. En otra PowerShell puedes abrir la última exportación local así.
+
+```powershell
+$ultimo = Get-ChildItem "$env:LOCALAPPDATA\AgentForge\reports" -Directory |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($ultimo) { Invoke-Item (Join-Path $ultimo.FullName 'index.html') }
+```
+
+Las utilidades Python de los apartados siguientes se ejecutan en PowerShell desde `F:\Apps\AgentForge`. Las preferencias de señales privadas solo afectan a Sesiones. El historial nuevo comparte los datos entre tus perfiles de Windows del mismo usuario. Para suspenderlo y purgarlo usa `python -I plugin/monitor.py settings days 0`. La consulta de cuotas mantiene la última caché. Los informes exportados, ensayos y propuestas tienen ciclos de vida independientes. Para desactivar todo el panel en el proyecto usa `/agentforge off`.
+
 ## Entrega 1 · Cuotas interactivas de CCAM
 
 Abre `/agentforge quotas` o Más → Cuotas. Pulsa una cuenta para ver el consumo, las ventanas por modelo y los reinicios locales. ★ señala el perfil CCAM activo. Orden alterna seis criterios y se guarda por proyecto. Combinado utiliza el mayor consumo de ambas ventanas. El guion indica dato ausente. Actualizar reintenta la consulta. Renovar pide confirmación durante 30 segundos y afecta a todas las sesiones compatibles con `ccam usage --refresh`. Requiere Python 3.11+ y CCAM en PATH. Nunca cambia de perfil.
@@ -314,3 +328,7 @@ Busca al pie del informe las señales por proyecto, tecnología y especificació
 ## Entrega 6 · Experimentos supervisados y aislados
 
 En la raíz de AgentForge crea un plan con `python -m audit.lab plan RUTA "objetivo" "criterios de calidad" 3600 100000`. Son segundos y tokens máximos por intento. Guarda el identificador de estudio. Ejecuta `python -m audit.lab prepare ESTUDIO sonnet medium 3 "pruebas por bloques"`. Tras tu autorización crea un worktree separado del mismo commit sin cambios locales. Anota el identificador de ensayo. No lanza modelos ni configura la sesión. Abre esa carpeta y ejecuta el perfil indicado solo si tienes presupuesto. Controla el límite durante el trabajo y detente al alcanzarlo. Registra el tiempo real, tokens comparables, errores, retrabajos, calidad y referencia con `python -m audit.lab record ESTUDIO ENSAYO 1200 80000 2 1 pass "informe A"`. Usa fail o unknown si procede. Repite con otro perfil y usa `python -m audit.lab compare ESTUDIO`. Solo compara resultados declarados dentro del presupuesto con calidad aprobada. No interrumpe procesos externos ni valida por sí mismo la evidencia. Para retirar un entorno limpio usa `git worktree remove RUTA` desde el repositorio de origen. Los metadatos quedan en experiments junto a la base local.
+
+## Entrega 7 · Propuestas supervisadas y reversión
+
+La versión identifica el panel y sus utilidades. Para revisar una recomendación del HTML ejecuta desde la raíz `python -m audit.proposals new RUTA_DATOS_JSON 1 RUTA_PROMPT_MD`. El número empieza en 1. Selecciona un original Markdown de las tres bibliotecas autorizadas. Se prepara un añadido de plantilla y se muestra la diferencia. Revisa si duplica una instrucción existente. Usa `python -m audit.proposals show ID`, `discard ID`, `apply ID` o `revert ID` con el mismo prefijo. Aplicar y revertir exigen confirmación y coincidencia de la versión original. Las versiones completas se guardan en la carpeta privada proposals. Para evaluar, usa `python -m audit.proposals evaluate ID ESTUDIO ENSAYO_ANTES ENSAYO_DESPUÉS` con dos ensayos comparables, uno anterior y otro posterior a la aplicación. Comprueba manualmente qué versión se utilizó. El informe no garantiza causalidad.

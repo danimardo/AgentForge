@@ -65,3 +65,74 @@ class Monitor(unittest.TestCase):
         self.assertFalse(result(spec, 6, 100, 1, 0, 'pass')['comparable'])
         self.assertFalse(result(spec, 4, 101, 1, 0, 'pass')['comparable'])
         self.assertFalse(result(spec, 4, 90, 1, 0, 'unknown')['comparable'])
+
+    def test_prompt_round_trip(self):
+        import contextlib
+        import io
+        import tempfile
+        from pathlib import Path
+        from audit import proposals as p
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            root = Path(tmp)
+            report = root/"data.json"
+            p.write(report, dict(advice=[dict(technology="Tauri", area="Pruebas")]))
+            prompt = root/"demo.md"
+            original = b"# Example\r\n"
+            prompt.write_bytes(original)
+            with patch.object(p, "ROOTS", {"Tauri":root}):
+                proposal = p.propose(report, 1, prompt, root)
+                self.assertEqual(prompt.read_bytes(), original)
+                with patch("builtins.input", return_value="NO"), self.assertRaises(SystemExit):
+                    p.review(proposal, "apply")
+                with patch("builtins.input", return_value="AUTORIZO"):
+                    p.review(proposal, "apply")
+                    updated = prompt.read_bytes()
+                    self.assertNotEqual(updated, original)
+                    prompt.write_bytes(b"edited")
+                    with self.assertRaises(ValueError):
+                        p.review(proposal, "revert")
+                    prompt.write_bytes(updated)
+                    p.review(proposal, "revert")
+                    self.assertEqual(prompt.read_bytes(), original)
+
+    def test_worktree(self):
+        import tempfile
+        from pathlib import Path
+        from audit.lab import git
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git(root, "init", "--quiet")
+            git(root, "-c", "user.name=Demo", "-c", "user.email=demo@example.org",
+                "commit", "--no-gpg-sign", "--allow-empty", "-m", "fixture")
+            head = git(root, "rev-parse", "HEAD")
+            work = root/"work"
+            git(root, "worktree", "add", "--quiet", "--detach", str(work), head)
+            self.assertEqual(git(work, "rev-parse", "HEAD"), head)
+            git(root, "worktree", "remove", str(work))
+
+    def test_overlapping_readers(self):
+        import tempfile
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(m.os.environ, LOCALAPPDATA=tmp):
+            entered, release = Event(), Event()
+
+            def read(mode):
+                db = m.connect()
+                try:
+                    return m.quotas(db, mode)
+                finally:
+                    db.close()
+
+            def query(mode):
+                entered.set()
+                release.wait(5)
+                return [{"name":"a", "status":"ok"}]
+
+            with patch.object(m, "query", side_effect=query) as cmd, ThreadPoolExecutor(2) as pool:
+                future = pool.submit(read, "poll")
+                self.assertTrue(entered.wait(5))
+                self.assertTrue(read("poll")["busy"])
+                release.set()
+                self.assertFalse(future.result()["error"])
+                cmd.assert_called_once()

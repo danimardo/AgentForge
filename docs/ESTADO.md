@@ -1,12 +1,12 @@
 # Estado y decisiones de AgentForge
 
-16 de diciembre de 2026 · Panel local 0.9.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+16 de diciembre de 2026 · Panel local 1.0.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Al retomar
 
-La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La arquitectura general necesita su visto bueno antes de instrumentar.
+La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La decisión 004 autoriza el historial local, los informes bajo demanda y las herramientas supervisadas.
 
-**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 0.9.0 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 17 escenarios del complemento y ocho pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
+**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 1.0.0 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 18 escenarios del complemento y 18 pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
 
 ## Decisiones de la entrevista
 
@@ -68,3 +68,7 @@ Busca al pie del informe las señales por proyecto, tecnología y especificació
 ## Entrega 6 · Experimentos supervisados y aislados
 
 En la raíz de AgentForge crea un plan con `python -m audit.lab plan RUTA "objetivo" "criterios de calidad" 3600 100000`. Son segundos y tokens máximos por intento. Guarda el identificador de estudio. Ejecuta `python -m audit.lab prepare ESTUDIO sonnet medium 3 "pruebas por bloques"`. Tras tu autorización crea un worktree separado del mismo commit sin cambios locales. Anota el identificador de ensayo. No lanza modelos ni configura la sesión. Abre esa carpeta y ejecuta el perfil indicado solo si tienes presupuesto. Controla el límite durante el trabajo y detente al alcanzarlo. Registra el tiempo real, tokens comparables, errores, retrabajos, calidad y referencia con `python -m audit.lab record ESTUDIO ENSAYO 1200 80000 2 1 pass "informe A"`. Usa fail o unknown si procede. Repite con otro perfil y usa `python -m audit.lab compare ESTUDIO`. Solo compara resultados declarados dentro del presupuesto con calidad aprobada. No interrumpe procesos externos ni valida por sí mismo la evidencia. Para retirar un entorno limpio usa `git worktree remove RUTA` desde el repositorio de origen. Los metadatos quedan en experiments junto a la base local.
+
+## Entrega 7 · Propuestas supervisadas y reversión
+
+La versión identifica el panel y sus utilidades. Para revisar una recomendación del HTML ejecuta desde la raíz `python -m audit.proposals new RUTA_DATOS_JSON 1 RUTA_PROMPT_MD`. El número empieza en 1. Selecciona un original Markdown de las tres bibliotecas autorizadas. Se prepara un añadido de plantilla y se muestra la diferencia. Revisa si duplica una instrucción existente. Usa `python -m audit.proposals show ID`, `discard ID`, `apply ID` o `revert ID` con el mismo prefijo. Aplicar y revertir exigen confirmación y coincidencia de la versión original. Las versiones completas se guardan en la carpeta privada proposals. Para evaluar, usa `python -m audit.proposals evaluate ID ESTUDIO ENSAYO_ANTES ENSAYO_DESPUÉS` con dos ensayos comparables, uno anterior y otro posterior a la aplicación. Comprueba manualmente qué versión se utilizó. El informe no garantiza causalidad.

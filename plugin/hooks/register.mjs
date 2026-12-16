@@ -1,5 +1,13 @@
 // Solo observación. Nunca guardar argumentos, mensajes, rutas de herramientas o salidas.
 const id = 'agentforge'
+const options = [
+  ['refresh', 'Actualizar rama y tareas'],
+  ['config', 'Abrir los ajustes del panel'],
+  ['on', 'Activar en este proyecto'],
+  ['off', 'Desactivar en este proyecto']
+]
+const optionHint = '[' + options.map(([name])=>name).join(' | ') + ']'
+
 let root = '', projectKey = '', enabled = false, auto = false
 let branch = '', specs = [], warning = '', page = 0, tab = 'home', generation = 0
 let timer, loading = false
@@ -407,7 +415,7 @@ export function register(on) {
       root=''; projectKey=''; enabled=false; live.clear(); specs=[]; checks=[]
       branch=''; warning=''; tab='home'; page=0
       try {
-        await $.command.register({name:id,description:'Panel local · refresh | config | off | on'})
+        await $.command.register({name:id,description:'Abrir el panel de AgentForge',argumentHint:optionHint})
         root=await locate($,e.cwd)
         projectKey='project:'+root
         const pref=await $.store.get(projectKey)
@@ -425,6 +433,16 @@ export function register(on) {
       } catch { warning='Inicio parcial · /agentforge refresh' }
     }
     return next(e)
+  })
+  on('prompt.autocomplete',{text:/^\/agentforge(?: +[a-z]*)?$/i},async ($,e,next)=>{
+    const original=await next(e)
+    if (e.cursor!==e.text.length) return original
+    const base=e.start===0 && e.token==='/agentforge'
+    if (!base && !/^\/agentforge +$/.test(e.text.slice(0,e.start))) return original
+    const prefix=base?'':e.token.toLowerCase()
+    const rows=options.filter(([name])=>name.startsWith(prefix) && name!==prefix)
+      .map(([name,description])=>({text:base?'/agentforge '+name:name,label:'/agentforge '+name,description}))
+    return {suggestions:[...original.suggestions,...rows]}
   })
   on('command.run',{command:'agentforge'},async ($,e)=>{
     const arg=(e.args||'').trim().toLowerCase()

@@ -4,6 +4,16 @@
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
+## Descubrir las opciones mientras escribes
+
+En la caja de Claude Code escribe `/agentforge` **sin pulsar Intro**. Las sugerencias aparecen debajo de los comandos nativos. Si la lista es corta, añade un espacio para ver la pista `[refresh | config | on | off]`. Al escribir letras se filtran las opciones.
+
+- `/agentforge c` sugiere `config` para abrir los ajustes.
+- `/agentforge r` sugiere `refresh` para releer la rama y las tareas.
+- `/agentforge o` permite elegir entre `on` y `off` para activar o desactivar en esta raíz.
+
+Usa las flechas ↑ y ↓ para seleccionar una opción y Tab para completarla. Revisa el texto y pulsa Intro cuando quieras ejecutarlo. La sugerencia por sí sola no cambia la configuración. La entrada `/agentforge:status` es una skill independiente.
+
 ## Si inicias Claude Code mediante CCAM
 
 CCAM separa los perfiles mediante `CLAUDE_CONFIG_DIR`. El comando `claude` sin CCAM puede abrir una configuración diferente de la que usas normalmente. En el equipo de referencia los perfiles del grupo default comparten extensiones, pero cada uno conserva su activación en settings.json. El complemento se registró en el grupo y se habilitó individualmente en los perfiles existentes.
@@ -42,7 +52,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 0.3.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 0.3.1 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -57,7 +67,7 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 0.3.0
+### Cómo utilizar el panel 0.3.1
 
 En una sesión actualizada abre `/agentforge`. Para reconocer la versión nueva, busca **General**, **Agentes** y **Más** en la cabecera. La primera vista se adapta al espacio. Si una pestaña no cabe, búscala en **Más**. Para recuperar el foco del panel, vuelve a escribir `/agentforge`.
 

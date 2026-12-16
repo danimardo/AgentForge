@@ -197,3 +197,25 @@ test('Sesiones recientes sin compartir código ni contar señales caducadas',asy
  expect(Object.keys(prefs.get('af3:my-session')).sort().join(',')).toBe('agents,at,profile,project,state')
  await ui.unmount()
 })
+test('Sugerencias de AgentForge sin ejecutar acciones',async ($,on)=>{
+ on('prompt.autocomplete',()=>({suggestions:[]}))
+ const complete=async (text:string)=>{
+   const start=text.lastIndexOf(' ')+1
+   const result=await $.prompt.autocomplete({text,cursor:text.length,start,token:text.slice(start)})
+   return result.suggestions.map(x=>x.text)
+ }
+ expect(await complete('/agentforge')).toEqual(['/agentforge refresh','/agentforge config','/agentforge on','/agentforge off'])
+ expect(await complete('/agentforge o')).toEqual(['on','off'])
+ expect(await complete('/agentforge con')).toEqual(['config'])
+ expect(await complete('/agentforge r')).toEqual(['refresh'])
+ expect(await complete('/agentforge off')).toEqual([])
+ expect(await complete('explica /agentforge')).toEqual([])
+ expect(await complete('/otro o')).toEqual([])
+})
+test('El autocompletado respeta otras sugerencias y el texto tras el cursor',async ($,on)=>{
+ on('prompt.autocomplete',()=>({suggestions:[{text:'original'}]}))
+ const result=await $.prompt.autocomplete({text:'/agentforge config',cursor:13,start:12,token:'c'})
+ expect(result.suggestions).toEqual([{text:'original'}])
+ const combined=await $.prompt.autocomplete({text:'/agentforge c',cursor:13,start:12,token:'c'})
+ expect(combined.suggestions.map(x=>x.text)).toEqual(['original','config'])
+})

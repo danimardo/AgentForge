@@ -1,6 +1,6 @@
 {
   "name": "agentforge",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Panel local de Spec Kit, actividad y verificaciones observadas.",
   "author": {"name": "danimardo"}
 }

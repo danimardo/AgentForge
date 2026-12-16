@@ -202,6 +202,10 @@ function aggregate(){
  table(el('totals'),[dimensions[group.value],'Peticiones','Entrada','Salida','Lectura caché','Escritura caché','Modelo (s)','Controles (s)','Errores'],Array.from(sums,([key,a])=>[key,...a.slice(0,5),Math.round(a[5]/1000),Math.round(a[6]/1000),a[7]]))
 }
 group.onchange=filter.oninput=aggregate;aggregate()
+const h=document.createElement('h2'),box=document.createElement('section')
+h.textContent=data.advice.length?'Recomendaciones para revisar':'Sin indicios suficientes para recomendar cambios'
+document.body.append(h,box)
+if(data.advice.length)table(box,['Proyecto','Área','Evidencia','Propuesta','Confianza'],data.advice.map(r=>[r.project+' · '+r.spec,r.area,r.evidence,r.suggestion,r.confidence]))
 </script>"""
 
 
@@ -236,6 +240,56 @@ def trends(rows):
     return result
 
 
+LIMITS = {"turns": 20, "repeat": 4, "coord": 65, "cache": 20, "parallel": 4}
+
+
+def advise(events, limits):
+    groups = {}
+    for e in events:
+        groups.setdefault((e["project"], e["technology"], e["spec"]), []).append(e)
+    findings = []
+    for (project, tech, spec), rows in groups.items():
+        def add(area, evidence, suggestion, confidence="baja"):
+            findings.append(dict(project=project, technology=tech, spec=spec, area=area,
+                                 evidence=evidence, suggestion=suggestion, confidence=confidence))
+
+        checks = {}
+        for e in rows:
+            if e["kind"] == "check" and e["state"] == "OK":
+                checks.setdefault((e["session"], e["check"]), []).append(e)
+        for (_, name), matches in checks.items():
+            seconds = sum(max(0, e["finish"]-e["start"]) for e in matches)/1000
+            if len(matches) >= limits["repeat"] and seconds >= 60:
+                add("Pruebas", f"{name} · {len(matches)} ejecuciones correctas · {seconds:.0f} s acumulados",
+                    "Verifica entradas y alcance antes de agrupar controles. Conserva los obligatorios.")
+        turns = [r for r in rows if r["kind"] == "turn"]
+        if len(turns) < limits["turns"]:
+            continue
+        def total(field, subset=turns):
+            return sum(r[field] or 0 for r in subset)
+        agents = [r for r in turns if r["agent"] != "principal"]
+        tokens = total("input")+total("output")
+        if agents and tokens:
+            share = 100*(1-(total("input", agents)+total("output", agents))/tokens)
+            if share >= limits["coord"]:
+                add("Coordinación", f"{share:.0f}% de entrada y salida del principal en {len(turns)} peticiones",
+                    "Distingue implementación y coordinación antes de reducir los traspasos.")
+        reads = total("cache")
+        inputs = reads+total("written")+total("input")
+        if inputs and all(r["cache"] is not None for r in turns) and 100*reads/inputs < limits["cache"]:
+            add("Caché", f"{reads} de {inputs} tokens de entrada reutilizados",
+                "Revisa la estabilidad de las instrucciones comunes. Compara modelos equivalentes.", "media")
+        high = [r for r in turns if (r["parallel"] or 0) >= limits["parallel"]]
+        low = [r for r in turns if r["parallel"] is not None and r["parallel"] < limits["parallel"]]
+        if min(len(high), len(low)) >= 10:
+            def mean(part):
+                return (total("input", part)+total("output", part))/len(part)
+            if mean(high) > 1.3*mean(low) and mean(low):
+                add("Paralelismo", f"{mean(high):.0f} frente a {mean(low):.0f} tokens por petición · {len(high)} y {len(low)} casos",
+                    f"Ensaya menos de {limits['parallel']} agentes sobre trabajo equivalente. La diferencia no prueba causalidad.")
+    return findings
+
+
 def report(db, period, export):
     with db:
         history(db, [], int(time.time()))
@@ -246,6 +300,8 @@ def report(db, period, export):
     dest = folder() / "reports" / (period+"-"+dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
     dest.mkdir(parents=True)
     data["events"] = [json.loads(r[0]) for r in db.execute("SELECT data FROM events WHERE at>=? ORDER BY at", (since(period),))]
+    data["limits"] = {**LIMITS, **get(db, "limits", {})}
+    data["advice"] = advise(data["events"], data["limits"])
     csvfile(dest/"actividad.csv", FIELDS, ([e[k] for k in FIELDS] for e in data["events"]))
     raw = json.dumps(data, ensure_ascii=False)
     (dest/"datos.json").write_text(raw, encoding="utf8")
@@ -308,7 +364,17 @@ sel.onchange=draw;draw()
 def main():
     db = connect()
     mode = sys.argv[1]
-    if mode == "events":
+    if mode == "limits":
+        limits = {**LIMITS, **get(db, "limits", {})}
+        if len(sys.argv)>2:
+            key, value = sys.argv[2:]
+            if key not in limits or not 1 <= int(value) <= (100 if key in ("coord","cache") else 10000):
+                raise ValueError("invalid threshold")
+            limits[key] = int(value)
+            with db:
+                put(db, "limits", limits)
+        print(json.dumps(limits))
+    elif mode == "events":
         save_events(db, json.load(sys.stdin)["events"])
         print("{}")
     elif mode in ("stats", "report"):

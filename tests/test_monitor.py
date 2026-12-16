@@ -51,3 +51,9 @@ class Monitor(unittest.TestCase):
         self.assertEqual(len(events), 1)
         self.assertNotIn('private', events[0][0])
         self.assertNotIn('secret', events[0][0])
+
+    def test_evidence(self):
+        item = dict(kind='check', state='OK', project='p', spec='s', technology='t',
+                    check='build', start=0, finish=20000, session='a')
+        self.assertEqual(m.advise([item], m.LIMITS), [])
+        self.assertEqual(m.advise([item]*4, m.LIMITS)[0]['area'], 'Pruebas')

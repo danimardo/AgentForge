@@ -12,3 +12,5 @@
 .venv/
 .claude/settings.local.json
 .claude/worktrees/
+/plugin/.claude-plugin/types/
+/plugin/tsconfig.json

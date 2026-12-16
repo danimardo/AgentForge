@@ -1,0 +1,6 @@
+{
+ "name":"agentforge-local",
+ "metadata":{"description":"Distribución privada local de AgentForge para Claude Code"},
+ "owner":{"name":"danimardo"},
+ "plugins":[{"name":"agentforge","source":"./plugin","description":"Panel local de Spec Kit, actividad y verificaciones observadas."}]
+}

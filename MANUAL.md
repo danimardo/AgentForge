@@ -4,32 +4,70 @@
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
-## Tu flujo habitual desde una aplicación
+## Empieza aquí · RealTime-Translate
 
-Quédate en la carpeta de la aplicación que quieras desarrollar. AgentForge se carga como herramienta de la sesión. No tienes que copiar su repositorio dentro de la aplicación.
-
-**Para consultar LexVox en Claude Code**, abre PowerShell y ejecuta:
+**AgentForge 0.2.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
-Set-Location 'Z:\LexVox'
-claude --plugin-dir 'F:\Apps\AgentForge\plugin'
+Set-Location 'Z:\RealTime-Translate'
+claude
 ```
 
-Dentro de Claude Code escribe `/agentforge:status`. Si ya tenías una sesión abierta, el comando de lanzamiento abre una nueva con el complemento cargado. No queda instalado globalmente. La interacción con Claude puede consumir tokens. Para consultar los datos directamente sin llamar a un modelo usa esta orden desde cualquier carpeta:
+Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y decide si la reconoces. En una terminal ancha el complemento pide mostrar el panel automáticamente. Si no lo ves, escribe dentro de Claude Code:
+
+```text
+/agentforge
+```
+
+El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Una sesión que ya estuviera abierta al instalar el plugin puede necesitar reinicio.
+
+### Qué verás
+
+- **Resumen** muestra raíz, rama, indicación de worktree cuando Git la proporciona, casillas marcadas y pendientes, actividad y avisos. El porcentaje se basa en casillas. No predice el esfuerzo restante.
+- **Tareas** permite paginar las especificaciones con ‹ y ›. Si trabajas en otra rama o worktree, los números pueden cambiar. Las casillas anidadas cuentan. Los ejemplos delimitados por bloques de código no cuentan.
+- **Actividad** muestra las últimas herramientas, llamadas Agent en curso y controles reconocidos por el texto de órdenes de Bash o PowerShell. Una llamada en segundo plano puede terminar antes de que finalice el agente. OK indica el resultado de la llamada, no que la aplicación esté validada. Los scripts opacos y las pruebas abiertas en otra terminal pueden quedar fuera.
+- **Aclaración pendiente** aparece mientras Claude espera una respuesta de AskUserQuestion. Responde en el diálogo de Claude. Las preguntas escritas en texto libre no generan ese evento.
+
+| Dentro de Claude Code | Resultado |
+|---|---|
+| `/agentforge` | Abrir o enfocar el panel |
+| `/agentforge refresh` | Releer la rama y las casillas tras cambios externos |
+| `/agentforge off` | Cerrar y guardar desactivación para esta raíz |
+| `/agentforge on` | Volver a activarlo en esta raíz |
+| Esc con el panel enfocado | Cerrar la vista sin desactivarla para el futuro |
+| `/plugin` | Comprobar que agentforge figura instalado y habilitado |
+
+### Probarlo en otra aplicación
+
+Para LexVox ejecuta `Set-Location 'Z:\LexVox'` y después `claude`. Para otro worktree entra en su propia carpeta. La preferencia se guarda por ruta en el almacén privado de Claude Code, sin escribir en la aplicación. Una carpeta con .specify o specs solicita apertura automática. En carpetas nuevas sin estos indicadores puedes abrir el panel manualmente. El asistente de creación y la migración de arneses siguen pendientes.
+
+El panel de la derecha depende del modo fullscreen de Claude Code y del ancho disponible. La [documentación de Anthropic](https://code.claude.com/docs/en/plugins/mods/interface) indica 144 columnas para la apertura automática inicial y 110 tras abrirlo manualmente. Si falta espacio, llama a /agentforge para verlo encima del prompt. Ensancha la ventana o reduce el tamaño de letra si prefieres tenerlo al lado.
+
+### Alternativa sin Claude ni consumo de tokens
 
 ```powershell
-python -B 'F:\Apps\AgentForge\plugin\status.py' 'Z:\LexVox'
+python -B 'F:\Apps\AgentForge\plugin\status.py' 'Z:\RealTime-Translate'
 ```
 
-El lector revisa los indicadores de configuración y las listas Markdown de specs/*/tasks.md. Cuenta casillas, incluidas las subtareas, y omite ejemplos en bloques de código delimitados. Solo ve el árbol abierto. No mezcla otras ramas ni acredita pruebas superadas. La existencia de .claude no demuestra que AgentForge esté instalado.
+La skill anterior `/agentforge:status` puede consumir tokens. Para ver el panel basta el comando nativo del Mod `/agentforge`.
 
-**Para un proyecto nuevo**, abre su carpeta y usa el mismo lanzamiento. Si la carpeta está vacía, la consulta lo indica sin crear nada. De momento puedes seguir con tus prompts tradicionales y Spec Kit. El asistente de inicialización, la adopción de proyectos existentes, las actualizaciones y el panel automático quedan para entregas posteriores.
+### Instalación en otro equipo y mantenimiento
 
-**Para salir**, cierra la sesión. La próxima vez puedes iniciar Claude normalmente sin el parámetro del plugin. Para trabajar en AgentForge en sí, abre F:\Apps\AgentForge y sigue el apartado 6.
+Solo tras clonar AgentForge y revisar su código, desde la raíz de la copia:
+
+```powershell
+claude plugin marketplace add . --scope user
+claude plugin install agentforge@agentforge-local --scope user
+claude plugin list
+```
+
+En este equipo ya está instalado. Claude mantiene una copia en caché. Los cambios en el código fuente se distribuyen incrementando la versión y ejecutando `claude plugin update agentforge@agentforge-local` desde la copia actualizada. Reinicia la sesión para usar la nueva versión. No mezcles la instalación global con --plugin-dir.
+
+Para desactivar el complemento en todo el equipo usa `claude plugin disable agentforge@agentforge-local`. Para reactivarlo usa `claude plugin enable agentforge@agentforge-local`. Para desinstalarlo usa `claude plugin uninstall agentforge@agentforge-local`. Ninguna de estas acciones migra el código de las aplicaciones.
 
 ## 1. Qué puedes hacer hoy
 
-Puedes leer el diagnóstico de LexVox, repetir las mediciones, localizar reglas duplicadas en los prompts y probar el auditor con datos inventados. Todo se ejecuta a petición. Puedes cerrar la terminal al terminar. No hay un servicio en segundo plano ni se han registrado hooks en tus otras aplicaciones.
+Puedes leer el diagnóstico de LexVox, repetir las mediciones, localizar reglas duplicadas en los prompts y probar el auditor con datos inventados. El auditor de datos se ejecuta a petición. Puedes cerrar la terminal al terminar. No hay un servicio en segundo plano ni se han registrado hooks en tus otras aplicaciones.
 
 Si únicamente quieres consultar el trabajo realizado, abre la carpeta con el Explorador de Windows y entra en estos archivos, en orden.
 
@@ -141,7 +179,7 @@ Dentro de Claude Code puedes pegar este encargo:
 
 Para consultar una medición concreta, indica el nombre del archivo local y solicita solo las secciones necesarias. Antes de compartir datos con un proveedor externo, revisa qué contiene el archivo. No compartas transcripciones ni credenciales.
 
-No ejecutes de nuevo specify init sobre esta carpeta. El proyecto ya contiene la configuración de Spec Kit. El comando global agentforge y el panel lateral aún están pendientes de desarrollo.
+No ejecutes de nuevo specify init sobre esta carpeta. El proyecto ya contiene la configuración de Spec Kit. El comando del panel se escribe dentro de Claude Code con la barra inicial.
 
 ## 7. Verificar y actualizar una copia
 
@@ -176,7 +214,7 @@ python -m audit.demo
 | SQLite ocupado o JSON incompleto | Espera a que termine el escritor y repite en otro destino |
 | Los recuentos difieren | Revisa la ventana temporal y las fuentes antes de interpretar el resultado |
 | GitHub no contiene el informe de LexVox | Es intencionado por privacidad. Consulta la copia local |
-| No aparece un panel en Claude Code | La primera entrega todavía no instala un Mod |
+| No aparece un panel en Claude Code | Abre una sesión nueva, consulta /plugin y prueba /agentforge on |
 
 ## 9. Qué conservar
 

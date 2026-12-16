@@ -10,7 +10,14 @@ La primera entrega permite auditar registros existentes y localizar reglas repet
 
 ## Consultar una aplicación sin migrarla
 
-Abre PowerShell en la raíz de tu aplicación y ejecuta `claude --plugin-dir 'F:\Apps\AgentForge\plugin'`. En Claude Code usa `/agentforge:status`. Como alternativa sin modelo, ejecuta `python -B 'F:\Apps\AgentForge\plugin\status.py' .`. Ajusta la ruta si clonaste AgentForge en otra carpeta. La consulta cuenta las casillas de cada especificación del árbol actual y conserva intactos los archivos. El [manual](MANUAL.md) explica el recorrido de proyectos existentes y nuevos.
+Desde la raíz de AgentForge, registra el complemento privado una vez por ordenador.
+
+```powershell
+claude plugin marketplace add . --scope user
+claude plugin install agentforge@agentforge-local --scope user
+```
+
+En la carpeta de la aplicación ejecuta `claude`. Si el panel no se abre automáticamente escribe `/agentforge`. Usa `/agentforge off` y `/agentforge on` para cambiar la preferencia por raíz. [Manual de uso](MANUAL.md) · [Especificación del panel](specs/002-panel/spec.md).
 
 ## Estado de la primera entrega
 
@@ -22,11 +29,12 @@ Abre PowerShell en la raíz de tu aplicación y ejecuta `claude --plugin-dir 'F:
 | Análisis de espera, ejecución y compilación por fase | Disponible |
 | Inventario de prompts y biblioteca común con huellas y líneas | Disponible |
 | Demostración sintética y pruebas automatizadas | Disponibles |
-| Panel de Claude Code, telemetría en directo y OpenObserve | En diseño |
+| Panel de Claude Code 0.2.0 | Disponible para pruebas locales |
+| Telemetría centralizada y OpenObserve | En diseño |
 | Generador de paquetes, migraciones y optimizador de delegación | Planificados |
 | Manuales de aplicaciones y vídeo incremental | Módulo opcional planificado |
 
-La aplicación actual se invoca mediante Python desde la raíz del repositorio. No instala herramientas globales, automatizaciones residentes o conectores en otros proyectos. Los nombres de comandos futuros son propuestas.
+El auditor Python es independiente del plugin de Claude Code. Para probar el panel sin sesión ni llamadas al modelo usa `claude plugin test plugin`.
 
 ## Inicio rápido
 
@@ -118,7 +126,7 @@ Se utilizará Spec Kit para definir cada incremento y su aceptación. El reposit
 
 ### Panel del terminal
 
-La primera prueba del panel deberá mostrar fase, actividad, tareas verificadas, comprobaciones en curso y aclaraciones pendientes a partir de un estado de prueba. Se comprobarán anchura, foco, persistencia y coexistencia con paneles nativos. Los controles operativos llegarán después de validar la lectura. La interfaz no debe consumir llamadas adicionales a modelos para refrescarse. El diseño parte de la [API oficial de Mods](https://code.claude.com/docs/en/plugins/mods/overview).
+El Mod muestra casillas de las especificaciones, actividad de herramientas, llamadas a subagentes, solicitudes de aclaración y señales de verificación. Usa eventos locales sin pedir inferencias para redibujar. No acredita la calidad de las entregas. Falta validar la colocación en una sesión interactiva real. [API de Mods](https://code.claude.com/docs/en/plugins/mods/overview).
 
 ### Optimización de trabajo y verificación
 

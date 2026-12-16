@@ -1,8 +1,6 @@
 {
   "name": "agentforge",
-  "version": "0.1.0",
-  "description": "Consulta local de la estructura y las tareas de proyectos Spec Kit.",
-  "author": {
-    "name": "danimardo"
-  }
+  "version": "0.2.0",
+  "description": "Panel local de Spec Kit, actividad y verificaciones observadas.",
+  "author": {"name": "danimardo"}
 }

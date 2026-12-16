@@ -1,12 +1,12 @@
 # Estado y decisiones de AgentForge
 
-16 de diciembre de 2026 · Fase 0.1 en curso · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+16 de diciembre de 2026 · Panel local 0.2.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Al retomar
 
 La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La arquitectura general necesita su visto bueno antes de instrumentar.
 
-**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). Preparar en un entorno de prueba un prototipo de panel que lea un estado ficticio y se degrade a texto. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
+**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. Se validaron nueve escenarios con Claude Code y ocho pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
 
 ## Decisiones de la entrevista
 
@@ -24,6 +24,10 @@ La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de 
 | 43–44 | Sin vigilancia de cuotas de suscripción. Persistencia por proyecto, especificación e intento, reconciliada con Git y evidencias |
 | 47 | Claude Code como entrada habitual, PowerShell para automatizar y prompts manuales disponibles. Primer lector local de casillas, sin instalación global |
 | 45–46 | Revisión crítica y hoja de ruta revisada. Investigación de referencia antes de cualquier intervención |
+
+## Integración local aprobada (48–52)
+
+Plugin de usuario, detección por raíz, preferencia local y visualización inicial sin migrar proyectos. El catálogo local apunta al repositorio de AgentForge. Los niveles avanzados, la telemetría compartida y las migraciones permanecen pendientes.
 
 ## Riesgos abiertos
 

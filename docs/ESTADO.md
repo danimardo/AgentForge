@@ -1,0 +1,33 @@
+# Estado y decisiones de AgentForge
+
+16 de diciembre de 2026 · Fase 0.1 en curso · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+
+## Al retomar
+
+La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La arquitectura general necesita su visto bueno antes de instrumentar.
+
+**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). Preparar en un entorno de prueba un prototipo de panel que lea un estado ficticio y se degrade a texto. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
+
+## Decisiones de la entrevista
+
+| Decisiones | Alcance acordado |
+|---|---|
+| 1–5 | Medición pasiva, piloto con presupuesto separado, equilibrio adaptativo, aprendizaje global etiquetado, almacenamiento local y OpenObserve, detalle permanente y diagnóstico forense bajo demanda |
+| 6–9 | Solo Claude Code. Autonomía operativa supervisada. Compartir referencias y limitar contexto por encargo. Agrupar tareas y permitir plazas libres |
+| 10–12 | Verificar por riesgo e impacto. Continuar trabajo independiente. Invalidar entradas cambiadas. Recuperación escalonada y medida |
+| 13–14 | Pruebas sin foco cuando sean fiables. Agrupar las visibles. Inactividad orientativa de 10 minutos, sesión interactiva apta y pausa segura al regresar |
+| 15–17 | Vigilancia tecnológica por fuente y versión. Caché compartida, comparación reversible y aprobación de sustituciones |
+| 18–24 | Manuales opcionales multiformato. Vídeo por escenas y pistas. Voz profesional externa. Detección continua y regeneración exclusivamente bajo demanda. Medios externos y originales protegidos |
+| 25–30 | Fuente maestra modular, contexto progresivo y tres paquetes autónomos. Distribución híbrida, herramientas versionadas y migraciones simulables y reversibles. Repositorio independiente |
+| 31–35 | Adopción progresiva con Spec Kit. Hitos de supervisión, interfaz gráfica futura y panel de terminal. Nombre interno AgentForge |
+| 36–42 | Panel de lectura primero. Controles progresivos, presentación adaptable, avisos escalonados, progreso multidimensional, detección de anomalías y camino crítico |
+| 43–44 | Sin vigilancia de cuotas de suscripción. Persistencia por proyecto, especificación e intento, reconciliada con Git y evidencias |
+| 45–46 | Revisión crítica y hoja de ruta revisada. Investigación de referencia antes de cualquier intervención |
+
+## Riesgos abiertos
+
+- La telemetría histórica no vincula de forma fiable los resultados a tareas y commits. No existe aún una estimación defendible de ahorro.
+- La instalación inicial de Spec Kit fue 1.4.9.dev0. Validar sus diferencias frente a la estable antes de proponer una actualización. PowerShell 7 es la referencia prevista.
+- La presencia de API de Mods no acredita la disponibilidad de todas las señales en el equipo. Falta el ensayo visual.
+- El inventario es mecánico. Faltan validación funcional, revisión por tecnología y pruebas de migración antes de publicar paquetes.
+- AgentForge es el nombre interno. Examinar posibles colisiones antes de distribuir un paquete a terceros.

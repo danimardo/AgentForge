@@ -22,6 +22,7 @@ La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de 
 | 31–35 | Adopción progresiva con Spec Kit. Hitos de supervisión, interfaz gráfica futura y panel de terminal. Nombre interno AgentForge |
 | 36–42 | Panel de lectura primero. Controles progresivos, presentación adaptable, avisos escalonados, progreso multidimensional, detección de anomalías y camino crítico |
 | 43–44 | Sin vigilancia de cuotas de suscripción. Persistencia por proyecto, especificación e intento, reconciliada con Git y evidencias |
+| 47 | Claude Code como entrada habitual, PowerShell para automatizar y prompts manuales disponibles. Primer lector local de casillas, sin instalación global |
 | 45–46 | Revisión crítica y hoja de ruta revisada. Investigación de referencia antes de cualquier intervención |
 
 ## Riesgos abiertos

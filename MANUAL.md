@@ -4,6 +4,29 @@
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
+## Tu flujo habitual desde una aplicación
+
+Quédate en la carpeta de la aplicación que quieras desarrollar. AgentForge se carga como herramienta de la sesión. No tienes que copiar su repositorio dentro de la aplicación.
+
+**Para consultar LexVox en Claude Code**, abre PowerShell y ejecuta:
+
+```powershell
+Set-Location 'Z:\LexVox'
+claude --plugin-dir 'F:\Apps\AgentForge\plugin'
+```
+
+Dentro de Claude Code escribe `/agentforge:status`. Si ya tenías una sesión abierta, el comando de lanzamiento abre una nueva con el complemento cargado. No queda instalado globalmente. La interacción con Claude puede consumir tokens. Para consultar los datos directamente sin llamar a un modelo usa esta orden desde cualquier carpeta:
+
+```powershell
+python -B 'F:\Apps\AgentForge\plugin\status.py' 'Z:\LexVox'
+```
+
+El lector revisa los indicadores de configuración y las listas Markdown de specs/*/tasks.md. Cuenta casillas, incluidas las subtareas, y omite ejemplos en bloques de código delimitados. Solo ve el árbol abierto. No mezcla otras ramas ni acredita pruebas superadas. La existencia de .claude no demuestra que AgentForge esté instalado.
+
+**Para un proyecto nuevo**, abre su carpeta y usa el mismo lanzamiento. Si la carpeta está vacía, la consulta lo indica sin crear nada. De momento puedes seguir con tus prompts tradicionales y Spec Kit. El asistente de inicialización, la adopción de proyectos existentes, las actualizaciones y el panel automático quedan para entregas posteriores.
+
+**Para salir**, cierra la sesión. La próxima vez puedes iniciar Claude normalmente sin el parámetro del plugin. Para trabajar en AgentForge en sí, abre F:\Apps\AgentForge y sigue el apartado 6.
+
 ## 1. Qué puedes hacer hoy
 
 Puedes leer el diagnóstico de LexVox, repetir las mediciones, localizar reglas duplicadas en los prompts y probar el auditor con datos inventados. Todo se ejecuta a petición. Puedes cerrar la terminal al terminar. No hay un servicio en segundo plano ni se han registrado hooks en tus otras aplicaciones.
@@ -127,7 +150,7 @@ python -m unittest discover -s tests -v
 git status --short --branch
 ```
 
-La primera entrega tiene cinco pruebas. El resultado esperado es OK. Si tienes una copia limpia y deseas descargar versiones que ya se hayan publicado en la rama principal:
+La suite incluye el auditor y el lector de estado. El resultado esperado es OK. Si tienes una copia limpia y deseas descargar versiones que ya se hayan publicado en la rama principal:
 
 ```powershell
 git pull --ff-only

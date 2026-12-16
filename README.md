@@ -8,6 +8,10 @@ La primera entrega permite auditar registros existentes y localizar reglas repet
 
 [Manual paso a paso](MANUAL.md) · [Estado y decisiones](docs/ESTADO.md) · [Diseño propuesto](docs/ARQUITECTURA.md) · [Especificación 001](specs/001-linea-base/spec.md) · [Tareas](specs/001-linea-base/tasks.md)
 
+## Consultar una aplicación sin migrarla
+
+Abre PowerShell en la raíz de tu aplicación y ejecuta `claude --plugin-dir 'F:\Apps\AgentForge\plugin'`. En Claude Code usa `/agentforge:status`. Como alternativa sin modelo, ejecuta `python -B 'F:\Apps\AgentForge\plugin\status.py' .`. Ajusta la ruta si clonaste AgentForge en otra carpeta. La consulta cuenta las casillas de cada especificación del árbol actual y conserva intactos los archivos. El [manual](MANUAL.md) explica el recorrido de proyectos existentes y nuevos.
+
 ## Estado de la primera entrega
 
 | Capacidad | Estado |

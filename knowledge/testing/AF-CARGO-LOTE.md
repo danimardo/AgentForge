@@ -1,0 +1,2 @@
+<!-- {"id":"AF-CARGO-LOTE","version_id":1,"state":"hipótesis","tech":"Rust","phase":"implement","tags":["cargo","pruebas","rust","bloqueos"],"evidence":["specs/005-conocimiento/spec.md","specs/005-conocimiento/experimento.md"]} -->
+Ensayar cambios de un mismo bloque con pruebas rápidas por tarea y Cargo completo en la barrera de integración. Comparar esperas y defectos sin relajar controles del proyecto.

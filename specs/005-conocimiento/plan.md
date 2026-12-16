@@ -1,0 +1,5 @@
+# ADR 005 · Separar la memoria del panel
+
+Reutilizar audit.baseline para telemetría y Cargo, monitor.sqlite para eventos efímeros y audit.lab para comparaciones. Guardar cortes inmutables e índice local en una base distinta para que la retención del panel no destruya aprendizajes. Conservar fichas públicas del equipo en Markdown con metadatos JSON y fichas privadas fuera de Git. Una misma petición puede aparecer en ambos instrumentos. Nunca sumar orígenes sin una clave compartida. Importar únicamente agregados del piloto.
+
+Usar una CLI Python común y adaptadores de instrucciones cortos. Evitar un proceso residente y la carga completa de la biblioteca en el prompt. La integración es opcional, de modo que un fallo no impida desarrollar. La búsqueda local no llama a modelos. Revisar cambios de versiones con fuentes oficiales sin instalar. Restaurar fichas mediante Git o copias privadas y reconstruir el índice. La autorización del usuario de 16 de diciembre amplía la restricción inicial de proveedor. Las políticas anteriores de aprobación y privacidad siguen vigentes.

@@ -51,6 +51,11 @@ class Monitor(unittest.TestCase):
         self.assertEqual(len(events), 1)
         self.assertNotIn('private', events[0][0])
         self.assertNotIn('secret', events[0][0])
+        m.history(self.db, [], int(m.time.time())+86400*31)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM events").fetchone()[0], 0)
+        data = m.json.loads(self.db.execute("SELECT data FROM daily").fetchone()[0])
+        self.assertEqual(data["events"], 1)
+        self.assertEqual(data["input"], 4)
 
     def test_evidence(self):
         item = dict(kind='check', state='OK', project='p', spec='s', technology='t',

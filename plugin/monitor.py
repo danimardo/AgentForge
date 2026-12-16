@@ -91,6 +91,24 @@ def settings(db):
     return {**DEFAULTS, **get(db, "settings", {})}
 
 
+def aggregate(db, event):
+    # One row per UTC day and set of dimensions. No message or session identifier.
+    day = dt.datetime.fromtimestamp(event["finish"]/1000, dt.timezone.utc).date().isoformat()
+    key = json.dumps([day]+[event.get(k) for k in
+        ("project","technology","role","model","effort","kind","parallel","check","state")])
+    totals = db.execute("SELECT data FROM daily WHERE k=?", (key,)).fetchone()
+    values = json.loads(totals[0]) if totals else {}
+    values["events"] = values.get("events", 0)+1
+    if event.get("start") is not None and event["finish"] >= event["start"]:
+        values["sum_ms"] = values.get("sum_ms", 0)+event["finish"]-event["start"]
+        values["timed"] = values.get("timed", 0)+1
+    for field in ("input","output","cache","written"):
+        if event.get(field) is not None:
+            values[field] = values.get(field, 0)+event[field]
+            values[field+"_observed"] = values.get(field+"_observed", 0)+1
+    db.execute("INSERT OR REPLACE INTO daily VALUES(?,?)", (key,json.dumps(values)))
+
+
 def history(db, accounts, now):
     db.execute("""CREATE TABLE IF NOT EXISTS history(
        name TEXT, at INTEGER, data TEXT, PRIMARY KEY(name,at))""")
@@ -98,6 +116,12 @@ def history(db, accounts, now):
     cutoff = now - days * 86400
     db.execute("CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, at INTEGER, data TEXT)")
     db.execute("CREATE INDEX IF NOT EXISTS by_time ON events(at)")
+    db.execute("CREATE TABLE IF NOT EXISTS daily(k TEXT PRIMARY KEY, data TEXT)")
+    if days and not get(db,"daily_initialized"):
+        db.execute("INSERT OR IGNORE INTO state VALUES('daily_initialized','true')")
+        if db.execute("SELECT changes()").fetchone()[0]:
+            for (raw,) in db.execute("SELECT data FROM events"):
+                aggregate(db, json.loads(raw))
     for table in ("events", "history"):
         db.execute("DELETE FROM "+table+" WHERE at < ?", (cutoff,))
         if not days:
@@ -114,6 +138,7 @@ def configure(db, args):
         cfg = settings(db)
         if args == ["clear"]:
             history(db, [], int(time.time()))
+            db.execute("DELETE FROM daily")
             db.execute("DELETE FROM history")
             db.execute("DELETE FROM state WHERE k='accounts'")
             for table in ("events", "activity"):
@@ -177,7 +202,9 @@ def save_events(db, rows):
             event["session"] = hashlib.sha256(row["session"].encode()).hexdigest()[:12]
             at = int(event["finish"]/1000)
             if now-days*86400 <= at <= now+60:
-                db.execute("INSERT OR IGNORE INTO events VALUES(?,?,?)", (key, at, json.dumps(event)))
+                inserted = db.execute("INSERT OR IGNORE INTO events VALUES(?,?,?)", (key, at, json.dumps(event)))
+                if inserted.rowcount:
+                    aggregate(db, event)
 
 
 METRICS = """

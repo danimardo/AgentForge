@@ -1,6 +1,6 @@
 # Constitución de AgentForge
 
-Versión 0.1.0 · 16 de diciembre de 2026 · Borrador de diseño para revisión del propietario
+Versión 0.2.0 · 16 de diciembre de 2026 · Alcance aprobado de 004 y 005
 
 ## I. Evidencia y calidad
 
@@ -8,7 +8,7 @@ Toda afirmación de ahorro debe identificar el método, el trabajo comparable y 
 
 ## II. Privacidad y control
 
-Exclusivamente Claude Code para el ámbito de agentes actual. Procesar localmente y minimizar metadatos. Excluir conversaciones, secretos y contenido del cliente de la telemetría compartida. Desactivar exportación por defecto y mantener el flujo local si falta un servicio.
+Núcleo independiente del proveedor. Claude Code y Codex se integran mediante adaptadores explícitos según 005. Procesar localmente y minimizar metadatos. Excluir conversaciones, secretos y contenido del cliente de la telemetría compartida. Desactivar exportación por defecto y mantener el flujo local si falta un servicio.
 
 ## III. Autonomía limitada y reversible
 

@@ -52,7 +52,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 1.0.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 1.0.1 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -67,7 +67,7 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 1.0.0
+### Cómo utilizar el panel 1.0.1
 
 **Lectura rápida**. Busca la fase pendiente en amarillo y el porcentaje en negrita. La parte tenue de la barra representa las casillas pendientes. El color de acento identifica la pestaña seleccionada, los agentes que trabajan y la actividad actual. El coordinador lleva el color de Claude. El magenta destaca esfuerzos altos (`high`, `xhigh` o `max`).
 
@@ -292,6 +292,40 @@ python -m audit.demo
 ## 9. Qué conservar
 
 Conserva el repositorio y una copia privada de docs/interno y docs/evidencia. La carpeta .local/demo es reproducible. Los cortes de .local/cortes son históricos y pueden contener información de tu trabajo. No uses git add -f para subirlos. El manual se actualizará conforme se habiliten nuevas funciones.
+
+## Memoria de AgentForge y piloto de LexVox
+
+**Qué ocurre solo.** En los proyectos donde está activo, el complemento registra eventos locales y acumula estadísticas por día UTC, proyecto, tecnología, rol, modelo, esfuerzo, tipo de evento, simultaneidad y control. Los totales no incluyen texto del encargo, comandos ni identificadores de sesión. El histórico detallado caduca según la retención. Los agregados diarios permanecen en monitor.sqlite. `settings days 0` suspende la captura histórica y elimina el detalle. `settings clear` elimina también los agregados diarios del monitor. Las fichas y los cortes consolidados en knowledge.sqlite son independientes.
+
+**Qué haces tú.** Para ver las conclusiones de la auditoría inicial abre `F:\Apps\AgentForge\.local\pilot\lectura.md`. Si quieres consultar los aprendizajes desde cualquier proyecto, ejecuta en PowerShell lo siguiente.
+
+```powershell
+$af = 'F:\Apps\AgentForge\agentforge.py'
+python -I -X utf8 $af ask "agentes" --project LexVox --provider claude
+python -I -X utf8 $af ask --project LexVox --research
+python -I -X utf8 $af ask "cargo" --tech Rust --phase implement --research
+```
+
+La primera consulta recupera reglas aprobadas. La segunda incluye observaciones e hipótesis privadas de LexVox junto con conocimiento común. La tercera busca un ensayo para Rust. Los ejemplos no ejecutan experimentos. Cada ficha identifica su estado, versión y código. La consulta busca coincidencias de palabras e incluye el ámbito general y los ámbitos que coincidan. Usa `--tech`, `--provider`, `--version`, `--role`, `--model`, `--effort`, `--phase` o `--project` para especificar el contexto. Una ficha restringida requiere indicar su ámbito. Usa `--skip AF-CALIDAD AF-MEDICION` para evitar repetir contenido y `--bytes 1200` para acotar la respuesta en bytes UTF-8. No es una medición de tokens. Si una ficha entera no cabe se omite. Ante conflictos declarados se solicita revisión.
+
+**Al terminar una sesión.** Genera `/agentforge report week` en Claude Code. En PowerShell ejecuta los comandos siguientes, sustituyendo la ruta por la de tu informe local.
+
+```powershell
+python -I -X utf8 $af ingest "RUTA\datos.json"
+python -I -X utf8 $af panel
+python -I -X utf8 $af cuts
+python -I -X utf8 $af overhead
+```
+
+`ingest` vuelve a calcular recomendaciones a partir de los eventos del informe y crea hipótesis privadas cuando hay indicios suficientes. No envíes informes de terceros. `panel` toma una instantánea de los totales. `cuts --id IDENTIFICADOR` recupera una evidencia. Las instantáneas son acumulativas y las idénticas se deduplican por origen y contenido. Nunca sumes instantáneas ni combines las peticiones del auditor y el panel como si fueran independientes. `overhead` mide tiempo de indexación y selección de fichas y tamaño del texto, sin incluir arranque de Python, inferencia ni el coste completo del arnés.
+
+**Volver a auditar.** `python -I -X utf8 $af pilot` vuelve a leer las fuentes originales de LexVox y las bibliotecas de prompts de S:. Requiere el esquema de telemetría y los dos CSV de Cargo del piloto. El inventario se recalcula y los cortes nuevos quedan separados. Las primeras fichas conservan el corte que las originó. La herramienta no reescribe hipótesis revisadas. Para volver a generar los archivos privados de auditoría en otra carpeta usa `python -m audit.baseline --lexvox Z:\LexVox --library "S:\Manuales\Spec Kit" --out .local/otro-corte` desde la raíz de AgentForge.
+
+**Revisión y políticas.** Guarda reglas reutilizables en knowledge y fichas privadas bajo `%LOCALAPPDATA%\AgentForge\private`. Copia el formato de una ficha AF-*.md, usa un identificador nuevo, empieza por observación, especifica evidencias y añade project si es privada. Declara incompatibilidades en el array conflicts. Ejecuta `python -I -X utf8 $af index`. Para solicitar una transición usa `python -I -X utf8 $af review RUTA_FICHA hipótesis "referencia"`. Cada paso solicita confirmación. El paso a validado exige una referencia con prefijo ensayo:. El revisor debe verificar la calidad del ensayo. La CLI registra la referencia y no certifica el ensayo. Una regla aprobada se puede marcar obsoleta. Las versiones anteriores permanecen en revisions. Para recuperar contenido antiguo crea una nueva revisión con número superior. Haz copia privada de la carpeta de datos y de los informes fuera del repositorio. Los permisos corresponden al usuario de Windows. El filtrado por proyecto organiza las consultas, no constituye aislamiento de seguridad.
+
+**Herramientas.** Los ejemplos en integrations/claude y integrations/codex permiten activar el asesoramiento expresamente sin cambiar proyectos por defecto. Ambos consultan la CLI. La medición directa de peticiones corresponde al complemento de Claude Code. Codex todavía no aporta telemetría equivalente. La observación no instala reglas en los proyectos. La optimización requiere aprobación y validación de resultados.
+
+**Vigilancia.** Ejecuta `python -I -X utf8 $af watch speckit claude codex ccam` para consultar publicaciones oficiales en GitHub. También admite tauri, capacitor, wails, sveltekit, playwright, webdriverio y selenium. Comprueba los cambios de forma condicional con ETag. Un repositorio con varios paquetes puede devolver una publicación de otro componente. Verifica siempre el paquete, la versión y los cambios relevantes. La consulta es bajo demanda, no hay tarea programada ni actualización automática de herramientas.
 
 ## Guía de cuotas y análisis
 

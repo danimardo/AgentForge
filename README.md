@@ -8,6 +8,18 @@ La primera entrega permite auditar registros existentes y localizar reglas repet
 
 [Manual paso a paso](MANUAL.md) · [Estado y decisiones](docs/ESTADO.md) · [Diseño propuesto](docs/ARQUITECTURA.md) · [Especificación 001](specs/001-linea-base/spec.md) · [Tareas](specs/001-linea-base/tasks.md)
 
+## Memoria del desarrollo
+
+El [núcleo de conocimiento](specs/005-conocimiento/spec.md) separa las mediciones de las hipótesis y las instrucciones aprobadas. La consulta normal entrega únicamente reglas aprobadas. Desde esta carpeta puedes probar lo siguiente.
+
+```powershell
+python -I -X utf8 agentforge.py ask "agentes" --provider codex
+python -I -X utf8 agentforge.py ask "cargo" --tech Rust --phase implement --research
+python -I -X utf8 agentforge.py overhead
+```
+
+Consulta la sección «Memoria de AgentForge» del [manual](MANUAL.md) para consolidar resultados y revisar hipótesis. [Protocolo comparativo](specs/005-conocimiento/experimento.md) · [Claude Code](integrations/claude/CLAUDE.md) · [Codex](integrations/codex/AGENTS.md). Los datos identificables del piloto se conservan fuera de Git.
+
 ## Cuotas, consumo y experimentos
 
 En Claude Code abre **Más → Cuotas** o escribe `/agentforge quotas`. Para priorizar esta vista usa `/agentforge config` y pulsa Acceso hasta que aparezca Cuotas. Las funciones de análisis requieren Python 3.11 o posterior en PATH. Para las cuentas necesitas [CCAM](https://github.com/jhyunwoo/ccam) con soporte para `usage --json`. El panel utiliza la [API de Mods](https://code.claude.com/docs/en/plugins/mods/reference). Se ha probado la integración en Windows.
@@ -44,7 +56,7 @@ En la carpeta de la aplicación ejecuta `claude`. Si ya tienes sesiones abiertas
 | Análisis de espera, ejecución y compilación por fase | Disponible |
 | Inventario de prompts y biblioteca común con huellas y líneas | Disponible |
 | Demostración sintética y pruebas automatizadas | Disponibles |
-| Panel de Claude Code 1.0.0 | Disponible para pruebas locales |
+| Panel de Claude Code 1.0.1 | Disponible para pruebas locales |
 | Telemetría centralizada y OpenObserve | En diseño |
 | Generador de paquetes, migraciones y optimizador de delegación | Planificados |
 | Manuales de aplicaciones y vídeo incremental | Módulo opcional planificado |
@@ -141,7 +153,7 @@ Se utilizará Spec Kit para definir cada incremento y su aceptación. El reposit
 
 ### Panel del terminal
 
-La [versión 1.0.0](specs/003-supervision/spec.md) incorpora navegación adaptable, selección de especificaciones, roles, modelo y esfuerzo, controles reconocidos, consumo observado y señales locales optativas. Escribe `/agentforge` sin pulsar Intro para descubrir opciones. Selecciona con las flechas y completa con Tab. Abre `/agentforge config` para cambiar la presentación. El historial de agentes es local a la sesión. La etiqueta de configuración no garantiza el esfuerzo aplicado a cada petición.
+La [versión 1.0.1](specs/003-supervision/spec.md) incorpora navegación adaptable, selección de especificaciones, roles, modelo y esfuerzo, controles reconocidos, consumo observado y señales locales optativas. Escribe `/agentforge` sin pulsar Intro para descubrir opciones. Selecciona con las flechas y completa con Tab. Abre `/agentforge config` para cambiar la presentación. El historial de agentes es local a la sesión. La etiqueta de configuración no garantiza el esfuerzo aplicado a cada petición.
 
 Se ha comprobado el arranque en LexVox. Las pruebas del complemento simulan delegaciones y respuestas sin consultar un modelo externo. Sigue pendiente validar la concurrencia entre cuentas en uso real. [API de Mods](https://code.claude.com/docs/en/plugins/mods/overview).
 

@@ -1,12 +1,16 @@
 # Estado y decisiones de AgentForge
 
-16 de diciembre de 2026 · Panel local 1.0.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+16 de diciembre de 2026 · Panel local 1.0.1 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Al retomar
 
+La especificación 005 amplía la interfaz con una memoria independiente. La auditoría encontró metadatos de aceptación insuficientes para atribuir ahorros. El piloto conserva observaciones privadas y una hipótesis sobre esperas de Cargo. El siguiente paso experimental requiere elegir tareas equivalentes, presupuesto y autorización. No hay conclusión validada sobre un número óptimo de agentes.
+
+La vigilancia contrasta publicaciones y mantiene ETag bajo demanda. El análisis semántico de compatibilidad requiere revisión humana. Los adaptadores son optativos, sin despliegue global ni cambios de proyectos. El lector de Codex consulta instrucciones y no mide peticiones. El índice de fichas se reconstruye al consultar. El procesado retrospectivo local hace un barrido completo y deduplica al guardar. No hay atribución automática de coordinación ni ahorro neto demostrado.
+
 La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La decisión 004 autoriza el historial local, los informes bajo demanda y las herramientas supervisadas.
 
-**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 1.0.0 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 18 escenarios del complemento y 18 pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
+**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 1.0.1 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 18 escenarios del complemento y 24 pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
 
 ## Decisiones de la entrevista
 

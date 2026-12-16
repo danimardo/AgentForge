@@ -1,6 +1,7 @@
 // Solo observación. Nunca guardar argumentos, mensajes, rutas de herramientas o salidas.
 const id = 'agentforge'
 const options = [
+  ['quotas','Consultar las cuotas de CCAM'],
   ['refresh', 'Actualizar rama y tareas'],
   ['config', 'Abrir los ajustes del panel'],
   ['on', 'Activar en este proyecto'],
@@ -107,7 +108,51 @@ function totals() {
 let knownAgents=false, agents=[], profile='', started=0, now=0, tick, polling=false, principal={}, cpuState='idle'
 let context=null, records=[], picked='', detail='', prefs={}, peers=[], identity='', lastSync=0
 let idMap=new Map(), samples=new Map(), epoch=0
-const titles={home:'General',agents:'Agentes',specs:'Tareas',tests:'Tests',sessions:'Sesiones',
+let visible=false, quota={}, pending='', expand='', confirmUntil=0, dueAt=0
+const orders=['Margen 5h','Margen semanal','Combinado','Reinicio','Nombre','CCAM']
+async function backend($,mode,data={}) {
+  const cwd=$.plugin.root
+  const result=await $.process.run(['python','-I','monitor.py',mode],{
+    cwd,stdin:JSON.stringify(data),timeoutMs:mode==='renew'?50000:24000})
+  if(result.exitCode || result.isStdoutTruncated) throw Error('monitor')
+  return JSON.parse(result.stdout)
+}
+function fetchQuota($,mode) {
+  if(pending) return
+  const token=epoch
+  pending=mode
+  $.clock.after(1,async()=>{
+    if(token!==epoch) return
+    try {
+      const result=await backend($,mode)
+      if(token!==epoch) return
+      quota=result
+    } catch { if(token===epoch) quota={...quota,error:true} }
+    if(token!==epoch) return
+    pending=''
+    dueAt=now+(quota.busy?5000:60000)
+    for(const a of quota.accounts||[]) for(const w of [a.five,a.week,...a.models])
+      if(w.reset*1000>now) dueAt=Math.min(dueAt,w.reset*1000)
+    redraw($)
+    if(mode==='cache'&&visible&&tab==='quotas') fetchQuota($,'poll')
+  })
+}
+function sortAccounts(accounts,order) {
+  const score=a=>{
+    const f=a.five.p??Infinity,w=a.week.p??Infinity
+    if(order===1) return w
+    if(order===2) return Math.max(f,w)
+    if(order===3) return Math.min(...[a.five,a.week,...a.models].map(v=>v.reset).filter(r=>r*1000>now))
+    return order===0?f:0
+  }
+  const rank=a=>a.name===profile?0:a.status==='ok'?1:2
+  return [...accounts].sort((a,b)=>rank(a)-rank(b)||(order===4?a.name.localeCompare(b.name):score(a)-score(b)))
+}
+function span(seconds) {
+  const m=Math.max(0,Math.ceil(seconds/60))
+  return m>=1440?Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h':m>=60?Math.floor(m/60)+'h '+m%60+'m':m+'m'
+}
+const titles={quotas:'Cuotas',home:'General',agents:'Agentes',specs:'Tareas',tests:'Tests',sessions:'Sesiones',
   usage:'Eficiencia',live:'Actividad',alerts:'Alertas',config:'Ajustes',more:'Más'}
 const statuses={running:'trabajando',pending:'pendiente',idle:'en pausa',waiting:'esperando',
   paused:'pausado',completed:'terminado',failed:'error',killed:'detenido',busy:'trabajando'}
@@ -259,11 +304,13 @@ async function startMonitor($) {
     if (!enabled || token!==epoch) return
     now=await $.clock.now()
     turns++
+    if(visible&&tab==='quotas'&&now>=dueAt) fetchQuota($,dueAt?'poll':'cache')
     if (turns%5===0 || (turns%2===0 && (live.size||agents.some(active)))) await sample($)
     else if (live.size||agents.some(active)) redraw($)
   })
 }
 async function stopMonitor($) {
+  visible=false;pending='';quota={};dueAt=0;expand='';confirmUntil=0
   epoch++; tick?.cancel();tick=undefined
   if (identity && prefs.share==='shared') try {await $.store.delete(identity)} catch {}
   knownAgents=false;agents=[];peers=[];records=[];profile='';principal={};context=null;identity='';picked='';detail=''
@@ -290,7 +337,8 @@ function draw($,e) {
   const button=(key,label,fn,style)=>Button({key,label,...(style?{children:[line(label,style)]}:{}),plain:true,onPress:async()=>{try{await fn()}catch{warning='Preferencia sin guardar'}redraw($)}})
   const save=()=>$.store.set('view:'+projectKey,prefs)
   const go=async key=>{
-    tab=key;detail=''
+    tab=key;detail='';confirmUntil=0
+    if(key==='quotas') fetchQuota($,'cache')
     if (prefs.remember && !['more','config'].includes(key)) {prefs.open=key;await save()}
     if (key==='sessions'||key==='agents') {lastSync=0;await sample($)}
   }
@@ -298,7 +346,7 @@ function draw($,e) {
     alerts:checks.filter(c=>c.state==='error').length+Number(!!alertText())}
   const label=k=>titles[k]+(counters[k]?' '+counters[k]:'')
   const nav=k=>button(k,(k===tab?'•':'')+label(k),()=>go(k),k===tab?accent:undefined)
-  const order=[...new Set(['home',prefs.pin,'agents','specs','tests','live','sessions','usage','alerts'])].filter(k=>titles[k])
+  const order=[...new Set(['home',prefs.pin,'agents','specs','tests','live','sessions','quotas','usage','alerts'])].filter(k=>titles[k])
   const main=[]
   let room=width-5
   for (const k of order) {
@@ -380,6 +428,41 @@ function draw($,e) {
     if (!items.length) out.push(line('Sin eventos observados'))
     for(const item of items) out.push(line(item.name,{bold:true}),line(item.state+' · '+duration((item.end||now)-item.start),controlStyle(item.state)))
     if (tab==='tests') out.push(line('OK indica salida del comando'),line('Foco y bloqueo sin confirmar'))
+} else if(tab==='quotas') {
+    const order=prefs.order||0
+    const accounts=sortAccounts(quota.accounts||[],order)
+    const pct=w=>w.p==null?'—':w.p+'%'
+    const shade=p=>p==null?{dimColor:true}:{color:p>=95?'error':p>=80?'claude':p>=60?'warning':'success',bold:p>=80}
+    const status={logged_out:'Sin sesión',expired:'Caducada',network_error:'Sin conexión',unauthorized:'Sin autorización'}
+    out.push(button('sort','Orden · '+orders[order]+' ›',async()=>{prefs.order=(order+1)%orders.length;await save()}))
+    if(pending||quota.busy) out.push(line(pending==='renew'?'Renovando…':'Consultando…',accent))
+    if(quota.error) out.push(line('Sin datos nuevos · revisar CCAM y Python',attention))
+    if(!accounts.some(a=>a.name===profile)) out.push(line('Perfil activo sin identificar',{dimColor:true}))
+    out.push(line('Cuenta · 5h / semanal',{bold:true}))
+    for(const [i,a] of accounts.entries()) {
+      const current=a.name===profile, open=expand?expand===a.name:current
+      const ok=a.status==='ok', age=a.at?now/1000-a.at:null
+      const suffix=ok?' · '+pct(a.five)+' / '+pct(a.week):' · '+(status[a.status]||'Sin datos')
+      const prefix=current?'★ ':open?'− ':'+ '
+      out.push(button('account-'+i,prefix+a.name.slice(0,Math.max(3,width-suffix.length-4))+suffix,
+        ()=>{expand=open?' ':a.name},current?accent:shade(ok?Math.max(a.five.p??-1,a.week.p??-1):null)))
+      if(!open) continue
+      out.push(line((current?'Activa · ':'')+(age==null?'Edad desconocida':(age>90?'Antiguos · ':'Datos · ')+span(age)),age>90?attention:{dimColor:true}))
+      for(const [name,w] of [['5 horas',a.five],['Semanal',a.week],...a.models.map(m=>[m.name,m])]) {
+        const filled=Math.round(w.p/10)
+        out.push(line(name.slice(0,Math.max(4,width-21))+' '+(w.p==null?'':'█'.repeat(filled)+'░'.repeat(10-filled)+' ')+pct(w),shade(w.p)))
+        const left=w.reset-now/1000
+        out.push(line(!w.reset?'Reinicio desconocido':left<=0?'Reinicio pendiente de confirmar':
+          '↻ '+span(left)+' · '+w.local,left>0&&left<=900?attention:{dimColor:true}))
+      }
+    }
+    if(!pending) {
+      out.push(button('retry','Actualizar / reintentar',()=>fetchQuota($,'retry')))
+      if(confirmUntil>now) out.push(line('Todas las sesiones compatibles',attention),
+        button('confirm-renew','Confirmar renovación global',()=>{confirmUntil=0;fetchQuota($,'renew')}),
+        button('cancel-renew','Cancelar',()=>{confirmUntil=0}))
+      else if(accounts.some(a=>a.status!=='ok')) out.push(button('renew','Renovar sesiones…',()=>{confirmUntil=now+30000}))
+    }
   } else if (tab==='usage') {
     out.push(line('Peticiones desde la carga',{bold:true}))
     if (context!=null) out.push(line('Contexto · '+context+' %'))
@@ -404,7 +487,7 @@ function draw($,e) {
       const val=prefs[key]??def
       out.push(button('pref-'+key,(val?'[x] ':'[ ] ')+title,async()=>{prefs[key]=!val;await save()}))
     }
-    const pins=['agents','specs','tests','sessions','usage','live','alerts']
+    const pins=['agents','specs','tests','sessions','quotas','usage','live','alerts']
     out.push(button('pin','Acceso · '+titles[prefs.pin||'agents']+' ›',async()=>{
       prefs.pin=pins[(pins.indexOf(prefs.pin||'agents')+1)%pins.length]
       await save()
@@ -436,7 +519,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 0.3.2',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 0.4.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -467,19 +550,22 @@ export function register(on) {
       return {text:'AgentForge desactivado aquí. Para volver: /agentforge on'}
     }
     if (arg==='on') await $.store.set(projectKey,true)
-    else if (arg && arg!=='refresh' && arg!=='config') return {text:'/agentforge · refresh · config · off · on'}
+    else if (arg && arg!=='refresh' && arg!=='config' && arg!=='quotas') return {text:'/agentforge · refresh · config · off · on'}
     else if (!enabled && await $.store.get(projectKey)===false) return {text:'Desactivado. Usa /agentforge on'}
     if (!enabled) {
       enabled=true
       prefs=await $.store.get('view:'+projectKey)||{}
       await startMonitor($)
     } else await sample($)
-    if (arg==='config') tab='config'
+    if (arg==='config'||arg==='quotas') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 0.3.2',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 0.4.0',columns:46,focus:true,closeOnEscape:true})
+    visible=!!placed?.isPlaced
+    if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}
   })
+  on('ui.close',async ($,e,next)=>{if(e.id===id){visible=false;confirmUntil=0}return next(e)})
   on('session.stop',async ($,e,next)=>{
     enabled=false
     timer?.cancel()
@@ -546,6 +632,7 @@ export function register(on) {
   })
   on('ui.render',{component:'Pane'},async ($,e,next)=>{
     if (e.requestId!==id || !enabled) return next(e)
+    visible=true
     return draw($,e)
   })
 }

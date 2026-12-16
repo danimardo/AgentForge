@@ -1,12 +1,12 @@
 # Estado y decisiones de AgentForge
 
-16 de diciembre de 2026 · Panel local 0.3.2 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+16 de diciembre de 2026 · Panel local 0.4.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Al retomar
 
 La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La arquitectura general necesita su visto bueno antes de instrumentar.
 
-**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 0.3.2 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 17 escenarios del complemento y ocho pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
+**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 0.4.0 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 17 escenarios del complemento y ocho pruebas Python. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
 
 ## Decisiones de la entrevista
 
@@ -21,7 +21,7 @@ La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de 
 | 25–30 | Fuente maestra modular, contexto progresivo y tres paquetes autónomos. Distribución híbrida, herramientas versionadas y migraciones simulables y reversibles. Repositorio independiente |
 | 31–35 | Adopción progresiva con Spec Kit. Hitos de supervisión, interfaz gráfica futura y panel de terminal. Nombre interno AgentForge |
 | 36–42 | Panel de lectura primero. Controles progresivos, presentación adaptable, avisos escalonados, progreso multidimensional, detección de anomalías y camino crítico |
-| 43–44 | Sin vigilancia de cuotas de suscripción. Persistencia por proyecto, especificación e intento, reconciliada con Git y evidencias |
+| 43–44 | La decisión posterior 004 autoriza cuotas CCAM locales. Persistencia por proyecto, especificación e intento, reconciliada con Git y evidencias |
 | 47 | Claude Code como entrada habitual, PowerShell para automatizar y prompts manuales disponibles. Primer lector local de casillas, sin instalación global |
 | 45–46 | Revisión crítica y hoja de ruta revisada. Investigación de referencia antes de cualquier intervención |
 
@@ -44,3 +44,7 @@ Comprobado en una terminal de Claude Code con LexVox. La pista enumera las cuatr
 - La presencia de API de Mods no acredita la disponibilidad de todas las señales en el equipo. Falta el ensayo visual.
 - El inventario es mecánico. Faltan validación funcional, revisión por tecnología y pruebas de migración antes de publicar paquetes.
 - AgentForge es el nombre interno. Examinar posibles colisiones antes de distribuir un paquete a terceros.
+
+## Entrega 1 · Cuotas interactivas de CCAM
+
+Abre `/agentforge quotas` o Más → Cuotas. Pulsa una cuenta para ver el consumo, las ventanas por modelo y los reinicios locales. ★ señala el perfil CCAM activo. Orden alterna seis criterios y se guarda por proyecto. Combinado utiliza el mayor consumo de ambas ventanas. El guion indica dato ausente. Actualizar reintenta la consulta. Renovar pide confirmación durante 30 segundos y afecta a todas las sesiones compatibles con `ccam usage --refresh`. Requiere Python 3.11+ y CCAM en PATH. Nunca cambia de perfil.

@@ -12,7 +12,7 @@ Exclusivamente Claude Code para el ámbito de agentes actual. Procesar localment
 
 ## III. Autonomía limitada y reversible
 
-La observación precede a la optimización. Se permiten decisiones operativas reversibles en el alcance aprobado. Requieren autorización las políticas permanentes, el presupuesto de experimentos, servicios de pago, modificaciones de aplicaciones, sustitución de paquetes originales y nuevas publicaciones externas. No vigilar cuotas de suscripción.
+La observación precede a la optimización. Se permiten decisiones operativas reversibles en el alcance aprobado. Requieren autorización las políticas permanentes, el presupuesto de experimentos, servicios de pago, modificaciones de aplicaciones, sustitución de paquetes originales y nuevas publicaciones externas. Se autoriza la observación local de cuotas de CCAM según 004, sin renovar sesiones sin confirmación.
 
 ## IV. Composición y compatibilidad
 

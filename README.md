@@ -17,7 +17,7 @@ claude plugin marketplace add . --scope user
 claude plugin install agentforge@agentforge-local --scope user
 ```
 
-En la carpeta de la aplicación ejecuta `claude`. Si el panel no se abre automáticamente escribe `/agentforge`. Usa `/agentforge off` y `/agentforge on` para cambiar la preferencia por raíz. [Manual de uso](MANUAL.md) · [Especificación del panel](specs/002-panel/spec.md).
+En la carpeta de la aplicación ejecuta `claude`. Si ya tienes sesiones abiertas, escribe `/reload-plugins` dentro de cada una para cargar los cambios. Si el panel no se abre automáticamente escribe `/agentforge`. Usa `/agentforge off` y `/agentforge on` para cambiar la preferencia por raíz. [Manual de uso](MANUAL.md) · [Especificación del panel](specs/002-panel/spec.md).
 
 ## Estado de la primera entrega
 

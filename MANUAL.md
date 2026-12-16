@@ -4,6 +4,20 @@
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
+## Si ya tienes Claude Code abierto
+
+En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine el turno en curso. Escribe estas órdenes dentro de Claude Code, una cada vez. No las pegues en PowerShell.
+
+1. Ejecuta `/reload-plugins` para aplicar los cambios de los complementos activos sin cerrar la conversación. Comprueba el resumen de carga.
+2. Ejecuta `/agentforge` para abrir o enfocar el panel. Si antes lo desactivaste en esta carpeta, usa `/agentforge on`.
+3. Si el panel ya funciona y solo quieres releer la rama y las casillas, usa `/agentforge refresh`. Esta orden no recarga el código del complemento.
+
+**Si Claude avisa de que cambiarían las herramientas MCP**, la recarga puede quedar aplazada para conservar la caché del prompt. Puedes esperar al siguiente inicio. Si necesitas aplicar el cambio ya, `/reload-plugins --force` invalida esa caché y la siguiente petición no aprovechará la entrada almacenada. Evita forzarlo por defecto.
+
+**Si el comando no aparece**, abre `/plugin` y busca agentforge@agentforge-local en los instalados. Comprueba que esté habilitado y revisa los errores de carga. Si necesitas reiniciar, espera a que termine el trabajo, sal con `/exit` y ejecuta `claude --resume` en PowerShell desde la misma carpeta. Elige la conversación concreta, especialmente cuando tengas varias sesiones del mismo proyecto.
+
+[Referencia oficial de los comandos de Claude Code](https://code.claude.com/docs/en/commands) · [Recarga de complementos](https://code.claude.com/docs/en/plugins/install)
+
 ## Empieza aquí · RealTime-Translate
 
 **AgentForge 0.2.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
@@ -19,7 +33,7 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 /agentforge
 ```
 
-El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Una sesión que ya estuviera abierta al instalar el plugin puede necesitar reinicio.
+El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
 ### Qué verás
 
@@ -61,7 +75,7 @@ claude plugin install agentforge@agentforge-local --scope user
 claude plugin list
 ```
 
-En este equipo ya está instalado. Claude mantiene una copia en caché. Los cambios en el código fuente se distribuyen incrementando la versión y ejecutando `claude plugin update agentforge@agentforge-local` desde la copia actualizada. Reinicia la sesión para usar la nueva versión. No mezcles la instalación global con --plugin-dir.
+En este equipo ya está instalado. Claude mantiene una copia en caché. Los cambios en el código fuente se distribuyen incrementando la versión y ejecutando `claude plugin update agentforge@agentforge-local` desde la copia actualizada. Ejecuta `/reload-plugins` en cada sesión abierta para activar la nueva versión. No mezcles la instalación global con --plugin-dir.
 
 Para desactivar el complemento en todo el equipo usa `claude plugin disable agentforge@agentforge-local`. Para reactivarlo usa `claude plugin enable agentforge@agentforge-local`. Para desinstalarlo usa `claude plugin uninstall agentforge@agentforge-local`. Ninguna de estas acciones migra el código de las aplicaciones.
 

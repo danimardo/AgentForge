@@ -278,7 +278,16 @@ function draw($,e) {
   page=Math.min(page,pages-1)
   const line=(str,props={})=>Text({...props,children:[str.length>width?str.slice(0,width-1)+'…':str]})
   const row=children=>Box({flexDirection:'row',columnGap:1,children})
-  const button=(key,label,fn)=>Button({key,label,plain:true,onPress:async()=>{try{await fn()}catch{warning='Preferencia sin guardar'}redraw($)}})
+  const accent={color:'suggestion',bold:true}
+  const attention={color:'warning',bold:true}
+  const controlStyle=state=> {
+    if (state==='OK') return {color:'success'}
+    if (state==='error'||state==='denegada') return {color:'error',bold:true}
+    return state==='en curso'?accent:attention
+  }
+  const modelLine=(model,level,suffix='')=>line(model+' · '+level+suffix,
+    ['high','xhigh','max'].includes(level)?{color:'magenta',bold:true}:{})
+  const button=(key,label,fn,style)=>Button({key,label,...(style?{children:[line(label,style)]}:{}),plain:true,onPress:async()=>{try{await fn()}catch{warning='Preferencia sin guardar'}redraw($)}})
   const save=()=>$.store.set('view:'+projectKey,prefs)
   const go=async key=>{
     tab=key;detail=''
@@ -288,7 +297,7 @@ function draw($,e) {
   const counters={agents:agents.filter(active).length,tests:checks.filter(c=>c.end==null).length,
     alerts:checks.filter(c=>c.state==='error').length+Number(!!alertText())}
   const label=k=>titles[k]+(counters[k]?' '+counters[k]:'')
-  const nav=k=>button(k,(k===tab?'•':'')+label(k),()=>go(k))
+  const nav=k=>button(k,(k===tab?'•':'')+label(k),()=>go(k),k===tab?accent:undefined)
   const order=[...new Set(['home',prefs.pin,'agents','specs','tests','live','sessions','usage','alerts'])].filter(k=>titles[k])
   const main=[]
   let room=width-5
@@ -298,42 +307,46 @@ function draw($,e) {
   }
   main.push('more')
   const badge=profile?' · '+profile:''
-  const out=[line((root.split('/').pop()||'AgentForge')+badge,{bold:true})]
+  const out=[line((root.split('/').pop()||'AgentForge')+badge,accent)]
   if (branch) out.push(line(branch,{dimColor:true}))
   out.push(row(main.map(nav)))
   if (!main.includes(tab)) out.push(line(titles[tab],{bold:true}))
   if (loading) out.push(line('Actualizando…',{dimColor:true}))
   if (warning) out.push(line(warning,{color:'yellow'}))
-  if (alertText()) out.push(line(alertText(),{color:'yellow',bold:true}))
+  if (alertText()) out.push(line(alertText(),attention))
   const t=totals(), current=selected(), running=agents.filter(active)
   const checksShowing=[...checks.filter(i=>i.end==null),...checks.filter(i=>i.end!=null)]
-  const principalLine=()=>{out.push(line('Coordinador · sesión principal',{bold:true}),
-    line(compactModel(principal.model)+' · '+effort(principal.effort)+(principal.configured?' (config.)':'')))}
+  const principalLine=()=>{out.push(line('Coordinador · sesión principal',{color:'claude',bold:true}),
+    modelLine(compactModel(principal.model),effort(principal.effort),(principal.configured?' (config.)':'')))}
   const stat=i=>i.name+' · '+i.state+' · '+duration((i.end||now)-i.start)
   function agent(a,full) {
     const since=active(a)?' · '+duration(now-(a.start??now)):''
     const prefix=a.parent?a.parent+' › ':''
-    out.push(button('agent-'+a.key,(prefix+a.key+' '+a.role+(a.task?' '+a.task:'')+since).slice(0,width),()=>{detail=detail===a.key?'':a.key;tab='agents'}))
-    out.push(line(a.model+' · '+a.level))
+    out.push(button('agent-'+a.key,(prefix+a.key+' '+a.role+(a.task?' '+a.task:'')+since).slice(0,width),()=>{detail=detail===a.key?'':a.key;tab='agents'},a.status==='running'?accent:active(a)?attention:undefined))
+    out.push(modelLine(a.model,a.level))
     if (full || a.key===detail) out.push(line((statuses[a.status]||'sin confirmar')+' · '+a.source,{dimColor:true}))
     if (a.key===detail) out.push(line('Salida · '+number(a.usage)+' tokens'),line('Más detalles en /tasks'))
   }
   if (tab==='home') {
     if (current) {
-      out.push(line((picked?'Elegida · ':'Rama · ')+current.name,{bold:true}),line(current.error||current.done+'/'+current.total+' marcadas'))
+      out.push(line((picked?'Elegida · ':'Rama · ')+current.name,{bold:true}),line(current.error||current.done+'/'+current.total+' marcadas',current.error?attention:accent))
       const phase=current.phases?.find(x=>x.name&&x.done<x.total)
-      if (phase) out.push(line('Pendiente · '+phase.name),line(phase.done+'/'+phase.total+' en esa fase'))
+      if (phase) out.push(line('Pendiente · '+phase.name,attention),line(phase.done+'/'+phase.total+' en esa fase'))
     }
     if (prefs.progress!==false) {
       out.push(line(t.label))
       if (t.total) {
         const n=Math.max(4,Math.min(width-9,30)), f=t.done/t.total, fill=Math.floor(n*f)
-        out.push(line('█'.repeat(fill)+'░'.repeat(n-fill)+' '+(Math.floor(f*1000)/10).toFixed(1).replace('.',',')+' %',{color:'cyan'}))
+        out.push(Text({children:[
+          Text({color:'suggestion',children:['█'.repeat(fill)]}),
+          Text({dimColor:true,children:['░'.repeat(n-fill)]}),
+          Text({bold:true,children:[' '+(Math.floor(f*1000)/10).toFixed(1).replace('.',',')+' %']})
+        ]}))
       }
     }
     if (checksShowing.length && prefs.tests!==false) {
       out.push(line(checksShowing[0].end!=null?'Último control':'Comprobando',{bold:true}))
-      for (const check of checksShowing.slice(0,2)) out.push(line(stat(check)))
+      for (const check of checksShowing.slice(0,2)) out.push(line(stat(check),controlStyle(check.state)))
     }
     if (prefs.team!==false) {
       principalLine()
@@ -342,9 +355,9 @@ function draw($,e) {
       for(const a of running.slice(0,limit)) agent(a,false)
       if (running.length>limit) out.push(line('+'+(running.length-limit)+' en Agentes'))
       if (!running.length) for (const a of [...live.values()].filter(i=>i.delegation).slice(-3))
-        out.push(line(a.role+' · solicitado'),line(a.model+' · '+a.level))
+        out.push(line(a.role+' · solicitado'),modelLine(a.model,a.level))
     }
-    if (live.size && !alertText() && ![...live.values()].some(i=>i.check)) out.push(line('Ahora · '+headline()))
+    if (live.size && !alertText() && ![...live.values()].some(i=>i.check)) out.push(line('Ahora · '+headline(),accent))
     out.push(button('update','Actualizar',()=>refresh($)))
   } else if (tab==='specs') {
     out.push(row([button('prev','‹',()=>page=Math.max(0,page-1)),line((page+1)+'/'+pages),
@@ -365,7 +378,7 @@ function draw($,e) {
   } else if (tab==='tests'||tab==='live') {
     const items=tab==='tests'?checksShowing:[...live.values(),...records]
     if (!items.length) out.push(line('Sin eventos observados'))
-    for(const item of items) out.push(line(item.name,{bold:true}),line(item.state+' · '+duration((item.end||now)-item.start)))
+    for(const item of items) out.push(line(item.name,{bold:true}),line(item.state+' · '+duration((item.end||now)-item.start),controlStyle(item.state)))
     if (tab==='tests') out.push(line('OK indica salida del comando'),line('Foco y bloqueo sin confirmar'))
   } else if (tab==='usage') {
     out.push(line('Peticiones desde la carga',{bold:true}))
@@ -385,7 +398,7 @@ function draw($,e) {
   } else if (tab==='alerts') {
     const failed=checks.filter(c=>c.state==='error')
     if (!failed.length&&!warning&&!alertText()) out.push(line('Sin alertas observadas'))
-    for(const c of failed) out.push(line(stat(c),{color:'yellow'}))
+    for(const c of failed) out.push(line(stat(c),controlStyle(c.state)))
   } else if (tab==='config') {
     for(const [key,title,def] of [['team','Equipo',true],['progress','Progreso',true],['tests','Controles',true],['compact','Vista compacta',false],['band','Banda de actividad',true],['remember','Recordar pestaña',false]]) {
       const val=prefs[key]??def
@@ -423,7 +436,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 0.3',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 0.3.2',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -464,7 +477,7 @@ export function register(on) {
     if (arg==='config') tab='config'
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 0.3',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 0.3.2',columns:46,focus:true,closeOnEscape:true})
     return placed?.isPlaced?{}:{text:totals().label}
   })
   on('session.stop',async ($,e,next)=>{

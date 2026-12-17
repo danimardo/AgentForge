@@ -1,6 +1,6 @@
 # Manual de uso de AgentForge
 
-**Panel 1.9.0 · Piloto de trazabilidad · 16 de diciembre de 2026**
+**Panel 2.0.0 · Piloto de trazabilidad · 17 de diciembre de 2026**
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
@@ -100,7 +100,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 1.9.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 2.0.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -115,15 +115,27 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 1.9.0
+### Cómo utilizar el panel 2.0.0
 
 **Lectura rápida**. Busca la fase pendiente en amarillo y el porcentaje en negrita. La parte tenue de la barra representa las casillas pendientes. El color de acento identifica la pestaña seleccionada, los agentes que trabajan y la actividad actual. El coordinador lleva el color de Claude. El magenta destaca esfuerzos altos (`high`, `xhigh` o `max`).
 
 En **Tests**, el acento indica que el comando sigue en curso, el verde indica `OK`, el rojo señala error o denegación y el amarillo indica interrupción o resultado sin confirmar. Los tonos dependen del tema. Las etiquetas siguen disponibles sin color.
 
-En una sesión actualizada abre `/agentforge`. Para reconocer la versión nueva, busca **General**, **Agentes** y **Más** en la cabecera. La primera vista se adapta al espacio. Si una pestaña no cabe, búscala en **Más**. Para recuperar el foco del panel, vuelve a escribir `/agentforge`.
+En sesiones abiertas ejecuta `/reload-plugins --force` y después `/agentforge`. Si sigue cargada la versión anterior, reabre Claude con el mismo perfil y recupera la conversación con `claude --resume`. El panel se distribuye como Mod dentro del plugin AgentForge. El repositorio es público. Mantén en local las bases, capturas e informes con información real.
 
-**Ejemplo en LexVox.** Entra en Tareas, recorre las páginas con las flechas y selecciona una especificación. Volverás a General con sus cifras y su primera sección pendiente. El indicador porcentual inferior sigue contando todo el proyecto. Si estás en main y no has elegido nada, el panel no adivina la especificación. Una rama cuyo último componente coincide exactamente con el nombre de una carpeta permite elegirla automáticamente.
+### Primer recorrido
+
+1. **Cabecera**. Pulsa directamente el nombre de la vista. Se reparten en varias filas. Solo el menú compacto de Ajustes necesita **Más**. Para recuperar el foco escribe `/agentforge`.
+2. **Tareas**. Prueba el filtro Pendientes y el orden por cantidad pendiente. Cada barra mide casillas marcadas. Por ejemplo, 75 de 240 equivalen a un 31,3 % redondeado y quedan 165. Abre la carpeta y después una fase para leer las tareas.
+3. **Eficiencia**. El contexto es la ocupación actual. Pulsa Comparar para alternar salida, entrada nueva, lectura, escritura y tiempo. Si A1 figura con 60 % en Salida, generó seis de cada diez tokens de salida observados. Abre A1 para ver los valores. Reutilización es la fracción de lectura sobre entrada nueva más lecturas y escrituras. Los tiempos se solapan y el porcentaje por sí solo no demuestra ahorro.
+4. **Cuotas y Estadísticas**. Cambia consumo por disponible en Cuotas. En Estadísticas elige periodo y ventana de cinco horas o semanal. La barra refleja la última lectura y la curva resume hasta 16 muestras, con separación variable. Si el uso subió del 20 al 25 % en media hora, el ritmo fue de 10 puntos por hora. Tras un reinicio hacen falta otras dos lecturas comparables separadas al menos diez minutos. El contador solo incluye reinicios observados. Actualizar relee el historial local.
+5. **Tests y Actividad**. Filtra por estado o duración. El porcentaje OK usa los controles u operaciones terminados del listado antes del filtro. Alertas permite ajustar el umbral de contexto. Las preguntas se responden en Claude.
+6. **Conocimiento**. Desde la raíz de AgentForge ejecuta `python agentforge.py index` y pulsa Actualizar fichas. Se consultan metadatos de hasta 50 fichas por nombre exacto de carpeta. Dos carpetas homónimas pueden coincidir. No se muestran los textos privados ni se aprueban cambios desde la vista.
+7. **Ajustes**. Elige tema, orden, visibilidad y ayuda. Guarda el diseño en el ámbito general, de proyecto o de cuenta del almacén local. En otro proyecto selecciona el mismo ámbito y pulsa Aplicar guardado. Restaurar diseño inicial conserva la privacidad. Deshacer recupera el diseño anterior a la última carga o restauración.
+
+Para ocultarlo usa `/agentforge off`. Para probar la versión anterior sin cambiar el repositorio principal, crea desde AgentForge una copia con `git worktree add --detach ..\AgentForge-anterior 85f4821`. Desde esa copia ejecuta `claude --plugin-dir ./plugin` en un perfil de prueba sin otra instalación activa de AgentForge.
+
+**Ejemplo en LexVox.** Entra en Tareas, recorre las páginas con las flechas y abre una especificación. Pulsa **Seleccionar en General**. Volverás a General con sus cifras y su primera sección pendiente. El indicador porcentual inferior sigue contando todo el proyecto. Si estás en main y no has elegido nada, el panel no adivina la especificación. Una rama cuyo último componente coincide exactamente con el nombre de una carpeta permite elegirla automáticamente.
 
 | Vista | Qué mirar |
 |---|---|
@@ -131,9 +143,9 @@ En una sesión actualizada abre `/agentforge`. Para reconocer la versión nueva,
 | Agentes | Selecciona A1, A2, etc. para ver detalles. A1 › A2 indica que A1 delegó en A2. Abre Historial para consultar los últimos agentes terminados o sin confirmar |
 | Tareas | Selecciona una especificación y consulta el total local. Las casillas anidadas cuentan y los ejemplos delimitados por bloques de código se omiten |
 | Tests | Comprueba si hay una ejecución de Nextest, Cargo, Playwright, Vitest u otro comando reconocido, su duración y su estado |
-| Actividad | Operaciones en curso y las últimas 20 operaciones observadas. No se copian las órdenes completas ni sus resultados |
+| Actividad | Operaciones en curso y las últimas 60 operaciones observadas. No se copian las órdenes completas ni sus resultados |
 | Cuotas | `/agentforge quotas` muestra cuentas, ventanas y reinicios. Selecciona la cuenta para desplegarla |
-| Estadísticas | `/agentforge stats` resume la última semana. Genera un informe con `/agentforge report week` |
+| Estadísticas | `/agentforge stats` permite elegir hoy, 7 o 30 días. Genera un informe con `/agentforge report week` |
 | Eficiencia | Tokens observados desde la carga del Mod y contexto cuando llega la señal. La sesión puede incluir trabajo anterior a la carga que aquí no se cuenta |
 | Sesiones | Estado local reciente de otros participantes que comparten el mismo almacén. Las señales con 20 segundos de antigüedad dejan de mostrarse |
 | Alertas | Preguntas, esperas, errores recientes y problemas de lectura. Responde en el diálogo nativo de Claude |
@@ -404,7 +416,7 @@ Las utilidades Python de los apartados siguientes se ejecutan en PowerShell desd
 
 ## Entrega 1 · Cuotas interactivas de CCAM
 
-**Barras de consumo.** Desde el panel 1.9.0, cada cuenta con datos muestra una barra de cinco horas (`5h`) y otra semanal (`Sem`). La parte rellena indica el porcentaje consumido. La parte tenue representa el margen restante. En una terminal estrecha se colocan en filas independientes. Pulsa el nombre para mostrar los reinicios y los límites por modelo.
+**Barras de consumo.** Desde el panel 2.0.0, cada cuenta con datos muestra una barra de cinco horas (`5h`) y otra semanal (`Sem`). La parte rellena indica el porcentaje consumido. La parte tenue representa el margen restante. En una terminal estrecha se colocan en filas independientes. Pulsa el nombre para mostrar los reinicios y los límites por modelo.
 
 | Consumo | Aspecto |
 |---|---|
@@ -417,7 +429,7 @@ Las utilidades Python de los apartados siguientes se ejecutan en PowerShell desd
 Para ver las barras en una sesión ya abierta, ejecuta `/reload-plugins --force` y luego `/agentforge quotas`. Si sigue cargada la versión anterior, reabre la sesión con el mismo perfil de CCAM.
 
 
-Abre `/agentforge quotas` o Más → Cuotas. Pulsa una cuenta para ver el consumo, las ventanas por modelo y los reinicios locales. ★ señala el perfil CCAM activo. Orden alterna seis criterios y se guarda por proyecto. Combinado utiliza el mayor consumo de ambas ventanas. El guion indica dato ausente. Actualizar reintenta la consulta. Renovar pide confirmación durante 30 segundos y afecta a todas las sesiones compatibles con `ccam usage --refresh`. Requiere Python 3.11+ y CCAM en PATH. Nunca cambia de perfil.
+Abre `/agentforge quotas` o pulsa Cuotas. Pulsa una cuenta para ver el consumo, las ventanas por modelo y los reinicios locales. ★ señala el perfil CCAM activo. Orden alterna seis criterios y se guarda por proyecto. Combinado utiliza el mayor consumo de ambas ventanas. El guion indica dato ausente. Actualizar reintenta la consulta. Renovar pide confirmación durante 30 segundos y afecta a todas las sesiones compatibles con `ccam usage --refresh`. Requiere Python 3.11+ y CCAM en PATH. Nunca cambia de perfil.
 
 ## Entrega 2 · Historial y muestreo compartido
 

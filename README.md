@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Panel 1.9.0</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
+  <strong>Panel 2.0.0</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
 </p>
 
 <p align="center">
@@ -13,6 +13,28 @@
 # AgentForge
 
 **¿Terminan antes tres agentes que uno cuando también contamos las revisiones y las correcciones?** AgentForge reúne peticiones, tiempos y controles de calidad para evaluar esa pregunta en proyectos con GitHub Spec Kit. Las conclusiones reutilizables se guardan en una biblioteca de conocimiento versionada.
+
+## El panel de un vistazo
+
+La cabecera distribuye los accesos en varias filas. La pestaña activa se distingue por su marca y subrayado. En **Ajustes** puedes guardar tu diseño o cambiar a alto contraste y monocromo.
+
+```mermaid
+flowchart LR
+  A["Spec Kit · tasks.md"] --> B["Tareas · 75 de 240"]
+  C["Peticiones de Claude"] --> D["Eficiencia · contexto y tokens"]
+  E["Lecturas de CCAM"] --> F["Estadísticas · ritmo de cuota"]
+  B --> G["General y vistas de detalle"]
+  D --> G
+  F --> G
+  classDef work fill:#164e63,color:#fff,stroke:#22d3ee
+  classDef data fill:#4c1d95,color:#fff,stroke:#c4b5fd
+  classDef result fill:#065f46,color:#fff,stroke:#34d399
+  class A,C,E work
+  class B,D,F data
+  class G result
+```
+
+Ejemplo ilustrativo. El porcentaje de tareas mide casillas marcadas. El contexto mide ocupación. La cuota corresponde a la cuenta completa. Para comparar equipos hay que contrastar trabajos equivalentes, tiempo transcurrido, tokens y calidad.
 
 | Quiero… | Por dónde empezar |
 |---|---|
@@ -93,7 +115,7 @@ Cada cuenta con datos muestra dos barras de consumo. Las de cinco horas y semana
 ```
 
 
-En Claude Code abre **Más → Cuotas** o escribe `/agentforge quotas`. Para priorizar esta vista usa `/agentforge config` y pulsa Acceso hasta que aparezca Cuotas. Las funciones de análisis requieren Python 3.11 o posterior en PATH. Para las cuentas necesitas [CCAM](https://github.com/jhyunwoo/ccam) con soporte para `usage --json`. El panel utiliza la [API de Mods](https://code.claude.com/docs/en/plugins/mods/reference). Se ha probado la integración en Windows.
+En Claude Code abre **Cuotas** o escribe `/agentforge quotas`. Para priorizar esta vista usa `/agentforge config` y pulsa Acceso hasta que aparezca Cuotas. Las funciones de análisis requieren Python 3.11 o posterior en PATH. Para las cuentas necesitas [CCAM](https://github.com/jhyunwoo/ccam) con soporte para `usage --json`. El panel utiliza la [API de Mods](https://code.claude.com/docs/en/plugins/mods/reference). Se ha probado la integración en Windows.
 
 | Pregunta | Herramienta |
 |---|---|
@@ -108,7 +130,7 @@ El historial del usuario de Windows se guarda en `%LOCALAPPDATA%\AgentForge`. Re
 
 ## Consultar una aplicación sin migrarla
 
-Desde la raíz de AgentForge, registra el complemento privado una vez por ordenador.
+Desde la raíz de AgentForge, registra el complemento local una vez por ordenador.
 
 ```powershell
 claude plugin marketplace add . --scope user
@@ -127,7 +149,7 @@ En la carpeta de la aplicación ejecuta `claude`. Si ya tienes sesiones abiertas
 | Análisis de espera, ejecución y compilación por fase | Disponible |
 | Inventario de prompts y biblioteca común con huellas y líneas | Disponible |
 | Demostración sintética y pruebas automatizadas | Disponibles |
-| Panel de Claude Code 1.9.0 | Disponible para pruebas locales |
+| Panel de Claude Code 2.0.0 | Disponible para pruebas locales |
 | Telemetría centralizada y OpenObserve | En diseño |
 | Generador de paquetes, migraciones y optimizador de delegación | Planificados |
 | Manuales de aplicaciones y vídeo incremental | Módulo opcional planificado |
@@ -136,7 +158,7 @@ El auditor Python es independiente del plugin de Claude Code. Para probar el pan
 
 ## Inicio rápido
 
-La demostración usa la biblioteca estándar de Python y datos ficticios. Se ha probado en Windows con Python 3.12.3 y PowerShell 7. Para clonar el repositorio privado hace falta GitHub CLI autenticada con acceso a él.
+La demostración usa la biblioteca estándar de Python y datos ficticios. Se ha probado en Windows con Python 3.12.3 y PowerShell 7. Clona el repositorio público con `git clone https://github.com/danimardo/AgentForge.git`.
 
 ```powershell
 gh repo clone danimardo/AgentForge
@@ -228,7 +250,7 @@ Se utilizará Spec Kit para definir cada incremento y su aceptación. El reposit
 
 ### Panel del terminal
 
-La [versión 1.9.0](specs/003-supervision/spec.md) incorpora navegación adaptable, selección de especificaciones, roles, modelo y esfuerzo, controles reconocidos, consumo observado y señales locales optativas. Escribe `/agentforge` sin pulsar Intro para descubrir opciones. Selecciona con las flechas y completa con Tab. Abre `/agentforge config` para cambiar la presentación. El historial de agentes es local a la sesión. La etiqueta de configuración no garantiza el esfuerzo aplicado a cada petición.
+La [versión 2.0.0](specs/008-panel/spec.md) incorpora navegación adaptable, selección de especificaciones, roles, modelo y esfuerzo, controles reconocidos, consumo observado y señales locales optativas. Escribe `/agentforge` sin pulsar Intro para descubrir opciones. Selecciona con las flechas y completa con Tab. Abre `/agentforge config` para cambiar la presentación. El historial de agentes es local a la sesión. La etiqueta de configuración no garantiza el esfuerzo aplicado a cada petición.
 
 Se ha comprobado el arranque en LexVox. Las pruebas del complemento simulan delegaciones y respuestas sin consultar un modelo externo. Sigue pendiente validar la concurrencia entre cuentas en uso real. [API de Mods](https://code.claude.com/docs/en/plugins/mods/overview).
 
@@ -264,4 +286,4 @@ Los resultados privados viven en `.local/`, `docs/interno/` y `docs/evidencia/`.
 
 Antes de proponer un cambio, ejecuta las pruebas y la demo, revisa `git diff` y actualiza especificación, estado y manual. Documenta qué se ha medido y qué requiere confirmación. Las políticas permanentes y la sustitución de paquetes necesitan aprobación del propietario.
 
-Repositorio privado de danimardo. AgentForge es el nombre interno del proyecto.
+Repositorio público de danimardo desde diciembre de 2026. Para contribuir, utiliza datos ficticios en las pruebas y evita publicar perfiles, rutas de trabajo, trazas o informes reales.

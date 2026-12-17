@@ -1,6 +1,6 @@
 # Estado y decisiones de AgentForge
 
-16 de diciembre de 2026 · Panel local 1.9.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+17 de diciembre de 2026 · Panel local 2.0.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Al retomar
 
@@ -14,7 +14,7 @@ La vigilancia contrasta publicaciones y mantiene ETag bajo demanda. El análisis
 
 La línea base se ha ejecutado sobre las fuentes locales y sobre una muestra de prueba. Consultar MANUAL.md. Los informes privados no se sincronizan. No instalar nada en las aplicaciones existentes. El propietario aprobó la hoja de ruta y la investigación inicial. La decisión 004 autoriza el historial local, los informes bajo demanda y las herramientas supervisadas.
 
-**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 1.9.0 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 19 escenarios del complemento y 32 pruebas Python con la prueba de compatibilidad. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
+**Próximo paso:** revisar el [diseño propuesto](ARQUITECTURA.md). El [panel](../specs/002-panel/spec.md) está instalado para el usuario local. La versión 2.0.0 está habilitada en la instalación convencional y en los seis perfiles CCAM. Se validaron 19 escenarios del complemento y 32 pruebas Python con la prueba de compatibilidad. Comprobar el comportamiento de ventanas estrechas y eventos de autorización sin intervenir en decisiones. Completar la comparación semántica de la biblioteca antes de generar paquetes.
 
 ## Decisiones de la entrevista
 
@@ -55,7 +55,7 @@ Comprobado en una terminal de Claude Code con LexVox. La pista enumera las cuatr
 
 ## Entrega 1 · Cuotas interactivas de CCAM
 
-Abre `/agentforge quotas` o Más → Cuotas. Pulsa una cuenta para ver el consumo, las ventanas por modelo y los reinicios locales. ★ señala el perfil CCAM activo. Orden alterna seis criterios y se guarda por proyecto. Combinado utiliza el mayor consumo de ambas ventanas. El guion indica dato ausente. Actualizar reintenta la consulta. Renovar pide confirmación durante 30 segundos y afecta a todas las sesiones compatibles con `ccam usage --refresh`. Requiere Python 3.11+ y CCAM en PATH. Nunca cambia de perfil.
+Abre `/agentforge quotas` o pulsa Cuotas. Pulsa una cuenta para ver el consumo, las ventanas por modelo y los reinicios locales. ★ señala el perfil CCAM activo. Orden alterna seis criterios y se guarda por proyecto. Combinado utiliza el mayor consumo de ambas ventanas. El guion indica dato ausente. Actualizar reintenta la consulta. Renovar pide confirmación durante 30 segundos y afecta a todas las sesiones compatibles con `ccam usage --refresh`. Requiere Python 3.11+ y CCAM en PATH. Nunca cambia de perfil.
 
 ## Entrega 2 · Historial y muestreo compartido
 

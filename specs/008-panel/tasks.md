@@ -8,4 +8,4 @@
 - [x] T7 · Perfiles y diagnóstico
 - [x] T8 · Memoria local
 - [x] T9 · Ayuda contextual
-- [ ] T10 · Validación y documentación
+- [x] T10 · Validación y documentación

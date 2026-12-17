@@ -1,7 +1,7 @@
 // Solo observación. Nunca guardar argumentos, mensajes, rutas de herramientas o salidas.
 const id = 'agentforge'
 const options = [
-  ['stats','Estadísticas de la semana'],['report','Informe local · today, week o month'],
+  ['stats','Estadísticas de cuota'],['report','Informe local · today, week o month'],
   ['quotas','Consultar las cuotas de CCAM'],
   ['refresh', 'Actualizar rama y tareas'],
   ['config', 'Abrir los ajustes del panel'],
@@ -541,7 +541,8 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     const filtered=specs.filter(s=>[true,s.total>s.done,s.total>0&&s.total===s.done,s.total>0&&!s.done][prefs.taskFilter||0])
     const sorter=[null,(a,b)=>b.done/b.total-a.done/a.total,(a,b)=>(b.total-b.done)-(a.total-a.done),(a,b)=>b.modified-a.modified][prefs.taskSort||0]
     if(sorter)filtered.sort(sorter)
-    const size=Math.max(1,Math.min(30,Math.floor((rows-out.length-4)/(prefs.taskDetail?3:2))))
+    const detailed=prefs.taskDetail||width<30
+    const size=Math.max(1,Math.min(30,Math.floor((rows-out.length-4)/(detailed?3:2))))
     const pages=Math.max(1,Math.ceil(filtered.length/size))
     page=Math.min(page,pages-1)
     out.push(cycle('taskSort',['Número','Progreso','Pendientes','Cambio reciente'],'Orden',()=>page=0),
@@ -556,8 +557,8 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
         {color:activeBranch?'claude':shadeFor(percent,'progress'),bold:true}))
       if(!s.total)out.push(line(s.error||'Sin casillas',{dimColor:true}))
       else {
-        out.push(bar(percent,'progress','',prefs.taskDetail?'':' · '+s.done+'/'+s.total+' · −'+(s.total-s.done)))
-        if(prefs.taskDetail)out.push(line(s.done+'/'+s.total+' marcadas · restan '+(s.total-s.done)))
+        out.push(bar(percent,'progress','',detailed?'':' · '+s.done+'/'+s.total+' · −'+(s.total-s.done)))
+        if(detailed)out.push(line(s.done+'/'+s.total+' marcadas · restan '+(s.total-s.done)))
       }
       if(open){
         out.push(button('choose-'+i,'Seleccionar en General',()=>{picked=s.name;tab='home'},accent))
@@ -784,6 +785,7 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
       const val=prefs[key]??def
       out.push(button('pref-'+key,(val?'[x] ':'[ ] ')+title,async()=>{prefs[key]=!val;await save()}))
     }
+    if(!profile&&prefs.scope===2)prefs.scope=1
     const slot='appearance:'+(['global',projectKey,profile?'profile:'+profile:projectKey][prefs.scope||0])
     const visual=['theme','colors','icons','bold','rules','singleRow','orderTabs','hidden','blocks','pin','compact','helpMode']
     const capture=()=>Object.fromEntries(visual.filter(k=>prefs[k]!=null).map(k=>[k,prefs[k]]))
@@ -853,7 +855,7 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     config:'Guardar copia la apariencia al ámbito elegido. Aplicar la recupera en este proyecto. La privacidad se configura por separado.',
     knowledge:'Esta vista consulta el índice de AgentForge. Las fichas se revisan fuera del panel.'
   }
-  if(tab==='config')out.push(cycle('helpMode',['Automática','Abierta','Plegada'],'Ayuda'))
+  if(tab==='config')out.push(cycle('helpMode',['Automática','Abierta','Plegada'],'Ayuda',()=>{for(const k of Object.keys(tips))delete prefs['hint-'+k]}))
   if(tips[tab]){
     const show=prefs['hint-'+tab]??(prefs.helpMode===1||(!prefs.helpMode&&rows>out.length+6))
     out.push(button('tip',show?'− Ocultar ayuda':'+ Ayuda',async()=>{prefs['hint-'+tab]=!show;await save()},accent))
@@ -877,7 +879,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 1.9.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 2.0.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             if(tab==='knowledge') await loadCards($)
@@ -930,7 +932,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 1.9.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 2.0.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

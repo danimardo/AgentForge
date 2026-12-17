@@ -13,6 +13,21 @@ class Monitor(unittest.TestCase):
     def tearDown(self):
         self.db.close()
 
+    def test_memory(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m, "folder", return_value=Path(tmp)):
+            self.assertIsNone(m.memory("demo"))
+            db = sqlite3.connect(Path(tmp)/"knowledge.sqlite")
+            db.execute("CREATE TABLE cards(id TEXT,data TEXT)")
+            for name in ("demo", "demo2"):
+                db.execute("INSERT INTO cards VALUES(?,?)", (name,json.dumps(dict(
+                    project=name,id=name,state="experimental",body="private",version_id=1))))
+            db.commit()
+            db.close()
+            self.assertEqual(m.memory("demo"), [dict(id="demo",state="experimental",version=1,evidence=0)])
+
     def test_windows(self):
         self.assertIsNone(m.window({"percent": 0})["p"])
         self.assertIsNone(m.instant("0001-01-01T00:00:00Z"))
@@ -43,6 +58,8 @@ class Monitor(unittest.TestCase):
         result = m.trends(rows+[row(4500, 0, 8000)])[0]
         self.assertIsNone(result['rate'])
         self.assertEqual(result['resets'], 1)
+        self.assertEqual(m.trends(rows, "week")[0]["reason"], "Sin lectura")
+        self.assertEqual(m.trends([dict(r, week=r['five']) for r in rows], "week")[0]["series"], [5,25])
 
     def test_metadata(self):
         row = dict(id='abc', session='private', finish=m.time.time()*1000, input=4, command='secret')

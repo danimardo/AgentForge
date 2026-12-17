@@ -393,11 +393,28 @@ sel.onchange=draw;draw()
 </script></html>"""
 
 
+def memory(project):
+    path = folder() / "knowledge.sqlite"
+    if not project or not path.is_file():
+        return None
+    db = sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True, timeout=1)
+    try:
+        query = """SELECT data FROM cards WHERE json_extract(data, '$.project') = ?
+                   ORDER BY id LIMIT 51"""
+        return [dict(id=c["id"], state=c["state"], version=c["version_id"],
+                     evidence=len(c.get("evidence") or []))
+                for (raw,) in db.execute(query, (project,)) for c in [json.loads(raw)]]
+    finally:
+        db.close()
+
+
 def main():
     sys.stdin.reconfigure(encoding="utf-8")
     db = connect()
     mode = sys.argv[1]
-    if mode == "limits":
+    if mode == "memory":
+        print(json.dumps(memory(json.load(sys.stdin)["project"])))
+    elif mode == "limits":
         limits = {**LIMITS, **get(db, "limits", {})}
         if len(sys.argv)>2:
             key, value = sys.argv[2:]

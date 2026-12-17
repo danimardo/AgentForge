@@ -187,7 +187,15 @@ function span(seconds) {
   const m=Math.max(0,Math.ceil(seconds/60))
   return m>=1440?Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h':m>=60?Math.floor(m/60)+'h '+m%60+'m':m+'m'
 }
-const titles={stats:'Estadísticas',quotas:'Cuotas',home:'General',agents:'Agentes',specs:'Tareas',tests:'Tests',sessions:'Sesiones',
+let cards=null
+async function loadCards($){
+  const token=epoch
+  try {
+    const data=await backend($,'memory',{project:root.split('/').pop()})
+    if(token===epoch)cards=data
+  } catch {if(token===epoch)cards=null}
+}
+const titles={knowledge:'Conocimiento',stats:'Estadísticas',quotas:'Cuotas',home:'General',agents:'Agentes',specs:'Tareas',tests:'Tests',sessions:'Sesiones',
   usage:'Eficiencia',live:'Actividad',alerts:'Alertas',config:'Ajustes',more:'Más'}
 const statuses={running:'trabajando',pending:'pendiente',idle:'en pausa',waiting:'esperando',
   paused:'pausado',completed:'terminado',failed:'error',killed:'detenido',busy:'trabajando'}
@@ -364,7 +372,7 @@ async function stopMonitor($) {
   epoch++; tick?.cancel();tick=undefined
   if (identity && prefs.share==='shared') try {await $.store.delete(identity)} catch {}
   knownAgents=false;agents=[];peers=[];records=[];profile='';principal={};context=null;identity='';picked='';detail=''
-  prefs={};samples.clear();idMap.clear();cpuState='idle';started=0;lastSync=0
+  cards=null;stats=[];requestId++;prefs={};samples.clear();idMap.clear();cpuState='idle';started=0;lastSync=0
 }
 function draw($,e) {
   const {Box,Text,Button}=$.ui.resolve(e)
@@ -393,6 +401,7 @@ function draw($,e) {
   const save=()=>$.store.set('view:'+projectKey,prefs)
   const go=async key=>{
     tab=key;detail='';confirmUntil=0
+    if(key==='knowledge') await loadCards($)
     if(key==='stats') await loadStats($)
     if(key==='quotas') fetchQuota($,'cache')
     if (prefs.remember && !['more','config'].includes(key)) {prefs.open=key;await save()}
@@ -736,6 +745,20 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
       note('Porcentaje del total observado para la métrica elegida. Las duraciones pueden solaparse.')
     }
 
+  } else if(tab==='knowledge'){
+    out.push(section('Índice local'),button('read-cards','Actualizar fichas',()=>loadCards($),accent))
+    note('Coincidencia por nombre de carpeta. Solo se muestran identificadores, estado y número de referencias.')
+    if(!cards) note('Índice no disponible. Ejecuta python agentforge.py index desde AgentForge.')
+    else if(!cards.length)note('Sin fichas para este nombre de proyecto.')
+    else {
+      out.push(cycle('accepted',['Todos','Aprobados'],'Mostrar'))
+      for(const c of cards.slice(0,50)){
+        if(prefs.accepted&&c.state!=='aprobado')continue
+        out.push(line(clean(c.id)+' v'+c.version,{bold:true}),
+          line(clean(c.state)+' · '+c.evidence+' referencias',{color:c.state==='aprobado'?'success':'suggestion'}))
+      }
+      if(cards.length>50)note('Vista limitada a las primeras 50 fichas.')
+    }
   } else if (tab==='sessions') {
     out.push(section('Sesión local'),bar(context,'resource','Contexto'),line('Esta sesión · '+duration(now-started)),line('Perfil · '+(profile||'sin CCAM')))
     if (prefs.share!=='shared') out.push(line('Privada · activar en Ajustes'))
@@ -834,9 +857,12 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 1.7.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 1.8.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
+            if(tab==='knowledge') await loadCards($)
+            if(tab==='stats') await loadStats($)
+            if(tab==='quotas') fetchQuota($,'cache')
             schedule($)
             await startMonitor($)
           }
@@ -884,7 +910,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 1.7.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 1.8.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

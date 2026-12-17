@@ -6,6 +6,6 @@
 - [x] T5 · Tests y Actividad
 - [x] T6 · Sesiones y Alertas
 - [x] T7 · Perfiles y diagnóstico
-- [ ] T8 · Memoria local
+- [x] T8 · Memoria local
 - [ ] T9 · Ayuda contextual
 - [ ] T10 · Validación y documentación

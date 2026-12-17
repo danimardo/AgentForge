@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Panel 1.2.0</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
+  <strong>Panel 1.3.0</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
 </p>
 
 <p align="center">
@@ -127,7 +127,7 @@ En la carpeta de la aplicación ejecuta `claude`. Si ya tienes sesiones abiertas
 | Análisis de espera, ejecución y compilación por fase | Disponible |
 | Inventario de prompts y biblioteca común con huellas y líneas | Disponible |
 | Demostración sintética y pruebas automatizadas | Disponibles |
-| Panel de Claude Code 1.2.0 | Disponible para pruebas locales |
+| Panel de Claude Code 1.3.0 | Disponible para pruebas locales |
 | Telemetría centralizada y OpenObserve | En diseño |
 | Generador de paquetes, migraciones y optimizador de delegación | Planificados |
 | Manuales de aplicaciones y vídeo incremental | Módulo opcional planificado |
@@ -228,7 +228,7 @@ Se utilizará Spec Kit para definir cada incremento y su aceptación. El reposit
 
 ### Panel del terminal
 
-La [versión 1.2.0](specs/003-supervision/spec.md) incorpora navegación adaptable, selección de especificaciones, roles, modelo y esfuerzo, controles reconocidos, consumo observado y señales locales optativas. Escribe `/agentforge` sin pulsar Intro para descubrir opciones. Selecciona con las flechas y completa con Tab. Abre `/agentforge config` para cambiar la presentación. El historial de agentes es local a la sesión. La etiqueta de configuración no garantiza el esfuerzo aplicado a cada petición.
+La [versión 1.3.0](specs/003-supervision/spec.md) incorpora navegación adaptable, selección de especificaciones, roles, modelo y esfuerzo, controles reconocidos, consumo observado y señales locales optativas. Escribe `/agentforge` sin pulsar Intro para descubrir opciones. Selecciona con las flechas y completa con Tab. Abre `/agentforge config` para cambiar la presentación. El historial de agentes es local a la sesión. La etiqueta de configuración no garantiza el esfuerzo aplicado a cada petición.
 
 Se ha comprobado el arranque en LexVox. Las pruebas del complemento simulan delegaciones y respuestas sin consultar un modelo externo. Sigue pendiente validar la concurrencia entre cuentas en uso real. [API de Mods](https://code.claude.com/docs/en/plugins/mods/overview).
 

@@ -461,13 +461,15 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
   const principalLine=()=>{out.push(line('Coordinador · sesión principal',{color:'claude',bold:true}),
     modelLine(compactModel(principal.model),effort(principal.effort),(principal.configured?' (config.)':'')))}
   const stat=i=>i.name+' · '+i.state+' · '+duration((i.end||now)-i.start)
+  const roleColor=s=>/coordin/i.test(s)?'claude':/implement/i.test(s)?'success':/revis/i.test(s)?'suggestion':
+    /verifi|valida/i.test(s)?'warning':/director/i.test(s)?'merged':/doc/i.test(s)?'magenta':'cyan'
   function agent(a,full) {
     const since=active(a)?' · '+duration(now-(a.start??now)):''
     const prefix=a.parent?a.parent+' › ':''
-    out.push(button('agent-'+a.key,(prefix+a.key+' '+a.role+(a.task?' '+a.task:'')+since).slice(0,width),()=>{detail=detail===a.key?'':a.key;tab='agents'},a.status==='running'?accent:active(a)?attention:undefined))
+    out.push(button('agent-'+a.key,(prefix+a.key+' '+a.role+(a.task?' '+a.task:'')+since).slice(0,width),()=>{detail=detail===a.key?'':a.key;tab='agents'},{color:roleColor(a.role),bold:true}))
     out.push(modelLine(a.model,a.level))
     if (full || a.key===detail) out.push(line((statuses[a.status]||'sin confirmar')+' · '+a.source,{dimColor:true}))
-    if (a.key===detail) out.push(line('Salida · '+number(a.usage)+' tokens'),line('Más detalles en /tasks'))
+    if (a.key===detail) out.push(line('Superior · '+(a.parent||'—')+' · '+(a.task||'sin tarea confirmada')),line('Salida · '+number(a.usage)+' tokens'),line('Más detalles en /tasks'))
   }
   const blocks={state:['Estado','live'],progress:['Proyecto','specs'],focus:['Especificación','specs'],
     team:['Equipo','agents'],tests:['Verificaciones','tests'],resources:['Contexto','usage'],
@@ -557,13 +559,40 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     note('Las barras cuentan casillas marcadas. El signo − indica cuántas quedan. Una marca no confirma pruebas ni aceptación.')
 
   } else if (tab==='agents') {
+    const past=agents.filter(a=>!active(a)),work=running.filter(a=>a.status==='running').length
+    out.push(section('EQUIPO · '+running.length+' ACTIVOS'))
+    if(knownAgents)out.push(line('Trabajando '+work+' · otros activos '+(running.length-work),accent),
+      line('Terminados '+past.filter(a=>a.status==='completed').length+' · errores '+past.filter(a=>a.status==='failed').length,attention))
     principalLine()
     if (!knownAgents) out.push(line('Sin datos actuales · /tasks'))
     else if (!agents.length) out.push(line('Sin agentes observados'))
-    for(const a of running) agent(a,true)
-    const past=agents.filter(a=>!active(a))
-    if (past.length) out.push(button('history','Historial · '+past.length,()=>{detail=detail==='history'?'':'history'}))
-    if (detail==='history'||past.some(a=>a.key===detail)) for(const a of past) agent(a,true)
+    out.push(cycle('teamSort',['Jerarquía','Duración','Salida','Estado','Identificador'],'Vista'),
+      cycle('teamFilter',['Todos','En ejecución','En espera','Finalizados','Errores'],'Filtro'))
+    const filter=prefs.teamFilter||0
+    const list=running.filter(a=>!filter||filter===1&&a.status==='running'||filter===2&&a.status!=='running')
+    const sorted=[...list]
+    if(!prefs.teamSort){
+      sorted.length=0
+      const seen=new Set()
+      function visit(a){
+        if(seen.has(a.key))return
+        seen.add(a.key);sorted.push(a)
+        for(const other of list)if(other.parent===a.key)visit(other)
+      }
+      for(const a of list)if(!a.parent)visit(a)
+      for(const a of list)visit(a)
+    }else sorted.sort((a,b)=>[0,(a.start||0)-(b.start||0),(b.usage||0)-(a.usage||0),
+      a.status.localeCompare(b.status),+a.key.slice(1)- +b.key.slice(1)][prefs.teamSort])
+    const sum=sorted.reduce((n,a)=>n+(a.usage||0),0)
+    for(const a of sorted){
+      agent(a,true)
+      if(sum&&a.usage!=null)out.push(bar(ratio(a.usage,sum),roleColor(a.role),'Salida'))
+    }
+    if(past.length&&!filter)out.push(button('history','Historial · '+past.length,()=>{detail=detail==='history'?'':'history'},accent))
+    if(detail==='history'||past.some(a=>a.key===detail)||filter>=3)
+      for(const a of past)if(!filter||filter===3&&a.status==='completed'||filter===4&&a.status==='failed') agent(a,true)
+    out.push(button('to-usage','Comparar consumo ›',()=>go('usage'),accent))
+
   } else if (tab==='tests'||tab==='live') {
     const items=tab==='tests'?checksShowing:[...live.values(),...records]
     if (!items.length) out.push(line('Sin eventos observados'))
@@ -636,14 +665,39 @@ const meter=(tag,w,size)=>{
       else if(accounts.some(a=>a.status!=='ok')) out.push(button('renew','Renovar sesiones…',()=>{confirmUntil=now+30000}))
     }
   } else if (tab==='usage') {
-    out.push(line('Peticiones desde la carga',{bold:true}))
-    if (context!=null) out.push(line('Contexto · '+context+' %'))
-    if(lost) out.push(line('Eventos perdidos · '+lost,attention))
-    if (!samples.size) out.push(line('Sin consumo observado'))
-    for (const [key,x] of samples) {
-      out.push(line(key==='main'?'Coordinador':idMap.get(key)||'Subagente',{bold:true}),
-        line('Entrada '+number(x.input)+' · salida '+number(x.output)),line('Lectura caché '+number(x.cache)),line('Escritura caché '+number(x.written)))
+    out.push(section('EFICIENCIA · DESDE LA CARGA'))
+    out.push(bar(context,'resource','Contexto'))
+    if(lost)out.push(line('Eventos perdidos · '+lost,attention))
+    const metrics=['output','input','cache','written','time']
+    const data=[...samples.entries()].map(([key,x])=>{
+      const id=key==='main'?'Coordinador':idMap.get(key)||'Subagente'
+      return {id,x,agent:agents.find(a=>a.key===id)}
+    })
+    if(!data.length)out.push(line('Sin peticiones medidas',{dimColor:true}))
+    else {
+      const total=Object.fromEntries(metrics.map(k=>[k,data.reduce((v,r)=>v+r.x[k],0)]))
+      const names=['Salida','Entrada nueva','Lectura caché','Escritura caché','Duración de peticiones']
+      const k=metrics[prefs.metric||0]
+      const summary=x=>out.push(line('Entrada '+number(x.input)+' · salida '+number(x.output),accent),
+        line('Lectura caché · '+number(x.cache),{color:'success'}),
+        line('Escritura caché · '+number(x.written),{color:'merged'}))
+      summary(total)
+      out.push(bar(ratio(total.cache,total.input+total.cache+total.written),'success','Reutilización'))
+      out.push(cycle('metric',names,'Comparar'),cycle('usageSort',['Consumo','Identificador','Duración'],'Orden'))
+      data.sort((a,b)=>prefs.usageSort===1?a.id.localeCompare(b.id):prefs.usageSort===2?b.x.time-a.x.time:b.x[k]-a.x[k])
+      for(const [i,{id,x,agent:a}] of data.entries()){
+        const hue=roleColor(a?.role||id)
+        out.push(button('usage-'+i,(detail===id?'− ':'+ ')+id+(a?' · '+a.role+' · '+(statuses[a.status]||'—'):''),
+          ()=>{detail=detail===id?'':id},{color:hue,bold:true}))
+        out.push(bar(ratio(x[k],total[k]),hue,'',' · '+(k==='time'?duration(x.time):number(x[k]))))
+        if(detail===id){
+          out.push(modelLine(x.model,x.level),line(x.calls+' peticiones · '+duration(x.time)))
+          summary(x)
+        }
+      }
+      note('Porcentaje del total observado para la métrica elegida. Las duraciones pueden solaparse.')
     }
+
   } else if (tab==='sessions') {
     out.push(line('Esta sesión · '+duration(now-started)),line('Perfil · '+(profile||'sin CCAM')))
     if (prefs.share!=='shared') out.push(line('Privada · activar en Ajustes'))
@@ -716,7 +770,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 1.2.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 1.3.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -766,7 +820,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 1.2.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 1.3.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}
@@ -789,11 +843,14 @@ export function register(on) {
     const result=yield* next(e)
     if (enabled && token===epoch && result?.usage) {
       const k=e.agentId||'main', u=result.usage
-      const x=samples.get(k)||{input:0,output:0,cache:0,written:0}
+      if(e.agentId&&!idMap.has(k))idMap.set(k,'A'+(idMap.size+1))
+      const x=samples.get(k)||{input:0,output:0,cache:0,written:0,time:0,calls:0}
+      const finish=await $.clock.now()
+      x.time+=Math.max(0,finish-begin);x.calls++;x.model=compactModel(u.model||e.model);x.level=effort(e.effort)
       x.input+=u.input_tokens||0;x.output+=u.output_tokens||0;x.cache+=u.cache_read_input_tokens||0;x.written+=u.cache_creation_input_tokens||0
       samples.set(k,x)
       const agent=agents.find(a=>a.key===idMap.get(k))
-      measure('turn',begin,await $.clock.now(),{agent:e.agentId?idMap.get(k)||'—':'principal',
+      measure('turn',begin,finish,{agent:e.agentId?idMap.get(k)||'—':'principal',
         role:e.agentId?agent?.role||'Agente':'Coordinador',model:compactModel(u.model||e.model),
         effort:effort(e.effort),input:u.input_tokens,output:u.output_tokens,
         cache:u.cache_read_input_tokens,written:u.cache_creation_input_tokens})

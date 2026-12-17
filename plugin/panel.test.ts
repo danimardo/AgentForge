@@ -271,3 +271,24 @@ test('Cuotas muestra barras de ambas ventanas en cuentas plegadas',async ($,on)=
  expect(await ui.find({type:'Text',text:/38%/})).toBeDefined()
  await ui.unmount()
 })
+test('Navegación estrecha y lectura de estadísticas sin porcentaje inventado',async ($,on)=>{
+ const {clock}=setup(on,undefined,true,undefined,[],()=>({value:{exitCode:0,stderr:'',
+   stdout:JSON.stringify({trends:[{name:'perfil',samples:1,used:35,at:0,series:[35],resets:0,rate:null,reason:'Reinicio sin fecha'}]})}}))
+ await $.session.start(start)
+ await clock.advance(201)
+ const ui=await $.ui.mount({...pane,props:{...pane.props,bodyColumns:25}})
+ for(const key of ['usage','stats','knowledge','config','tests','live','alerts','specs']){
+   expect(await ui.find({key})).toBeDefined()
+ }
+ await ui.press({key:'stats'})
+ expect(await ui.find({type:'Text',text:/35 %/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/Reinicio sin fecha/})).toBeDefined()
+ await ui.press({key:'tip'})
+ await ui.press({key:'config'})
+ await ui.press({key:'save-view'})
+ await ui.press({key:'look-singleRow'})
+ expect(await ui.find({key:'more'})).toBeDefined()
+ await ui.press({key:'apply-view'})
+ expect(await ui.find({key:'more'})).toBeUndefined()
+ await ui.unmount()
+})

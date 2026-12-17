@@ -7,5 +7,5 @@
 - [x] T6 · Sesiones y Alertas
 - [x] T7 · Perfiles y diagnóstico
 - [x] T8 · Memoria local
-- [ ] T9 · Ayuda contextual
+- [x] T9 · Ayuda contextual
 - [ ] T10 · Validación y documentación

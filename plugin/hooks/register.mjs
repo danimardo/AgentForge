@@ -839,6 +839,26 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
   } else {
     for(const k of visibleTabs.filter(k=>!main.includes(k))) out.push(nav(k))
   }
+  const tips={
+    home:'Las casillas proceden de tasks.md. La primera pendiente puede pertenecer a otra fase. No acredita que se hayan pasado pruebas.',
+    specs:'La barra divide las casillas marcadas entre todas las detectadas. Pulsa una carpeta para consultar sus fases.',
+    agents:'El rol puede deducirse de la descripción. Un esfuerzo sin confirmar indica que falta una señal del proveedor.',
+    usage:'Contexto mide la ventana actual. Reutilización divide lecturas de caché entre entrada nueva, lectura y escritura. Ninguna barra mide ahorro económico.',
+    live:'Se conservan hasta 60 herramientas finalizadas desde la carga. Los tiempos pueden solaparse.',
+    tests:'Se reconocen comandos de prueba y compilación. Un proceso activo puede estar esperando. El panel no conoce el foco de sus ventanas.',
+    quotas:'La estrella señala el perfil activo. Disponible es el complemento del consumo. El color avisa según el uso. Una raya indica que falta el dato.',
+    stats:'Las muestras pertenecen a la cuenta completa. Un reinicio observado no equivale a agotar la cuota.',
+    sessions:'Compartir es opcional. Otras configuraciones de Claude pueden utilizar almacenes diferentes.',
+    alerts:'El contador reúne errores recientes, avisos de contexto y solicitudes de intervención.',
+    config:'Guardar copia la apariencia al ámbito elegido. Aplicar la recupera en este proyecto. La privacidad se configura por separado.',
+    knowledge:'Esta vista consulta el índice de AgentForge. Las fichas se revisan fuera del panel.'
+  }
+  if(tab==='config')out.push(cycle('helpMode',['Automática','Abierta','Plegada'],'Ayuda'))
+  if(tips[tab]){
+    const show=prefs['hint-'+tab]??(prefs.helpMode===1||(!prefs.helpMode&&rows>out.length+6))
+    out.push(button('tip',show?'− Ocultar ayuda':'+ Ayuda',async()=>{prefs['hint-'+tab]=!show;await save()},accent))
+    if(show)note(tips[tab])
+  }
   return Box({flexDirection:'column',children:out})
 }
 
@@ -857,7 +877,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 1.8.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 1.9.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             if(tab==='knowledge') await loadCards($)
@@ -910,7 +930,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 1.8.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 1.9.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

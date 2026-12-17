@@ -399,7 +399,7 @@ function draw($,e) {
     if (key==='sessions'||key==='agents') {lastSync=0;await sample($)}
   }
   const counters={agents:agents.filter(active).length,tests:checks.filter(c=>c.end==null).length,
-    alerts:checks.filter(c=>c.state==='error').length+Number(!!alertText())}
+    alerts:checks.filter(c=>c.state==='error').length+Number(!!alertText())+Number(context>=[80,90,95,101][prefs.threshold||0])}
   const label=k=>titles[k]+(counters[k]?' '+counters[k]:'')
 const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',live:'magenta',
     sessions:'planMode',usage:'autoAccept',quotas:'warning',stats:'merged',alerts:'error',knowledge:'remember',config:'text'}
@@ -737,16 +737,25 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     }
 
   } else if (tab==='sessions') {
-    out.push(line('Esta sesión · '+duration(now-started)),line('Perfil · '+(profile||'sin CCAM')))
+    out.push(section('Sesión local'),bar(context,'resource','Contexto'),line('Esta sesión · '+duration(now-started)),line('Perfil · '+(profile||'sin CCAM')))
     if (prefs.share!=='shared') out.push(line('Privada · activar en Ajustes'))
     else {
       out.push(line('Otras señales recientes · '+peers.length))
-      for (const p of peers) out.push(line(p.project+' · '+(p.profile||'local')),line(p.state+' · agentes '+p.agents))
+      out.push(cycle('peerOrder',['Reciente','Proyecto','Cuenta','Estado'],'Orden'))
+      const field=['','project','profile','state'][prefs.peerOrder||0]
+      for(const p of [...peers].sort((a,b)=>field?String(a[field]).localeCompare(String(b[field])):b.at-a.at))
+        out.push(section(p.project+' · '+(p.profile||'local')),line(p.state+' · agentes '+p.agents,p.state==='atención'?attention:accent),line('Hace '+duration(now-p.at),{dimColor:true}))
+      note('Señales compartidas durante los últimos 20 segundos en este almacén local.')
     }
   } else if (tab==='alerts') {
     const failed=checks.filter(c=>c.state==='error')
-    if (!failed.length&&!warning&&!alertText()) out.push(line('Sin alertas observadas'))
-    for(const c of failed) out.push(line(stat(c),controlStyle(c.state)))
+    const threshold=[80,90,95,101][prefs.threshold||0]
+    out.push(cycle('threshold',['80 %','90 %','95 %','Desactivado'],'Aviso de contexto'))
+    if(context>=threshold) out.push(section('Contexto alto','warning'),bar(context))
+    if (!failed.length&&!warning&&!alertText()&&!(context>=threshold)) out.push(line('Sin alertas observadas',{color:'success'}))
+    if(failed.length)out.push(section('Errores registrados'),button('review-tests','Ver controles',()=>go('tests'),accent))
+    for(const c of failed) out.push(line(stat(c),controlStyle(c.state)),line('Hace '+duration(now-c.end),{dimColor:true}))
+    note('Un error anterior puede seguir aquí tras un reintento correcto.')
   } else if (tab==='config') {
     for(const [key,title,def] of [['team','Equipo',true],['progress','Progreso',true],['tests','Controles',true],['compact','Vista compacta',false],['band','Banda de actividad',true],['remember','Recordar pestaña',false]]) {
       const val=prefs[key]??def
@@ -808,7 +817,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 1.5.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 1.6.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -858,7 +867,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 1.5.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 1.6.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

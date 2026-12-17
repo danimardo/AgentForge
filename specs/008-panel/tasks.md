@@ -4,7 +4,7 @@
 - [x] T3 · Agentes y Eficiencia
 - [x] T4 · Estadísticas y Cuotas
 - [x] T5 · Tests y Actividad
-- [ ] T6 · Sesiones y Alertas
+- [x] T6 · Sesiones y Alertas
 - [ ] T7 · Perfiles y diagnóstico
 - [ ] T8 · Memoria local
 - [ ] T9 · Ayuda contextual

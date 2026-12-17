@@ -367,7 +367,15 @@ function draw($,e) {
   const size=Math.max(1,Math.min(15,Math.floor((rows-7)/2)))
   const pages=Math.max(1,Math.ceil(specs.length/size))
   page=Math.min(page,pages-1)
-  const line=(str,props={})=>Text({...props,children:[str.length>width?str.slice(0,width-1)+'…':str]})
+  const themes=['AgentForge','Minimalista','Alto contraste','Claude','Monocromático']
+  const line=(str,props={})=>{
+    const style={...props}
+    if(prefs.theme===1&&style.color&&!['error','warning','success'].includes(style.color))style.color='text'
+    if(prefs.theme===2){style.bold=true;delete style.dimColor}
+    if(prefs.theme===3&&['cyan','magenta','merged','remember','planMode','autoAccept'].includes(style.color))style.color='claude'
+    if(prefs.theme===4||prefs.colors===false) delete style.color
+    if(prefs.bold===false) delete style.bold
+    return Text({...style,children:[str.length>width?str.slice(0,width-1)+'…':str]})}
   const row=children=>Box({flexDirection:'row',columnGap:1,children})
   const accent={color:'suggestion',bold:true}
   const attention={color:'warning',bold:true}
@@ -390,20 +398,63 @@ function draw($,e) {
   const counters={agents:agents.filter(active).length,tests:checks.filter(c=>c.end==null).length,
     alerts:checks.filter(c=>c.state==='error').length+Number(!!alertText())}
   const label=k=>titles[k]+(counters[k]?' '+counters[k]:'')
-  const nav=k=>button(k,(k===tab?'•':'')+label(k),()=>go(k),k===tab?accent:undefined)
-  const order=[...new Set(['home',prefs.pin,'agents','specs','tests','live','sessions','quotas','stats','usage','alerts'])].filter(k=>titles[k])
-  const main=[]
-  let room=width-5
-  for (const k of order) {
-    if (room<label(k).length+2) break
-    main.push(k); room-=label(k).length+2
+const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',live:'magenta',
+    sessions:'planMode',usage:'autoAccept',quotas:'warning',stats:'merged',alerts:'error',knowledge:'remember',config:'text'}
+  const standard=Object.keys(colors).filter(k=>titles[k])
+  const order=[...new Set([...(prefs.orderTabs||['home',prefs.pin]),...standard])].filter(k=>standard.includes(k))
+  const visibleTabs=order.filter(k=>k===tab||k==='config'||!prefs.hidden?.includes(k))
+  const nav=k=>button(k,(k===tab?(prefs.icons===false?'>':'•'):'')+label(k),()=>go(k),
+    {color:colors[k]||'text',bold:k===tab,underline:k===tab})
+  const main=[], groups=[]
+  const compactNav=prefs.singleRow===true
+  let group=[], room=width-(compactNav?6:0)
+  for(const k of visibleTabs){
+    const space=label(k).length+(k===tab?1:0)+(group.length?1:0)
+    if(space>room&&group.length){
+      if(compactNav) break
+      groups.push(group); group=[]; room=width
+    }
+    room-=label(k).length+(k===tab?1:0)+(group.length?1:0)
+    main.push(k); group.push(k)
   }
-  main.push('more')
+  if(compactNav&&main.length<visibleTabs.length) group.push('more')
+  if(group.length) groups.push(group)
   const badge=profile?' · '+profile:''
   const out=[line((root.split('/').pop()||'AgentForge')+badge,accent)]
   if (branch) out.push(line(branch,{dimColor:true}))
-  out.push(row(main.map(nav)))
-  if (!main.includes(tab)) out.push(line(titles[tab],{bold:true}))
+  for(const g of groups) out.push(row(g.map(nav)))
+  if(prefs.rules!==false) out.push(line('─'.repeat(width),{dimColor:true}))
+  if (!main.includes(tab)) out.push(line(titles[tab],accent))
+  const toggle=async k=>{prefs[k]=!prefs[k];await save()}
+  const cycle=(key,values,caption,fn)=>button('set-'+key,caption+' · '+values[prefs[key]||0]+' ›',async()=>{
+    prefs[key]=((prefs[key]||0)+1)%values.length
+    if(fn) await fn()
+    await save()
+  },{color:'suggestion'})
+  const section=(name,color=colors[tab])=>line((prefs.icons===false?'':'▌ ')+name,{bold:true,color})
+  const ratio=(n,total)=>total>0&&Number.isFinite(n)?100*n/total:null
+  const shadeFor=(p,kind)=>kind==='progress'?(p===0?'inactive':p<25?'suggestion':p<50?'cyan':p<75?'merged':'success'):
+    kind==='resource'?(p>=95?'error':p>=80?'claude':p>=60?'warning':'success'):kind
+  const bar=(value,kind='resource',title='',tail='',limit=26)=>{
+    if(!Number.isFinite(value)) return line((title?title+' · ':'')+'—',{dimColor:true})
+    const pct=Math.max(0,Math.min(100,value)), color=shadeFor(pct,kind)
+    const suffix=' '+(Math.round(pct*10)/10).toString().replace('.',',')+' %'+tail
+    const prefix=title?title+' ':''
+    const size=Math.min(limit,width-prefix.length-suffix.length)
+    if(size<2) return line(prefix+suffix.trim(),{color,bold:true})
+    const filled=pct===100?size:pct?Math.max(1,Math.min(size-1,Math.round(pct*size/100))):0
+    return Text({children:[prefix,...(filled?[line('█'.repeat(filled),{color})]:[]),
+      ...(filled<size?[line('░'.repeat(size-filled),{dimColor:true})]:[]),line(suffix,{color,bold:true})]})
+  }
+  const note=text=>{
+    let part=''
+    for(const word of text.split(' ')){
+      if(part.length+word.length+1>width&&part){out.push(line(part,{dimColor:true}));part=''}
+      part+=(part?' ':'')+word
+    }
+    if(part)out.push(line(part,{dimColor:true}))
+  }
+
   if (loading) out.push(line('Actualizando…',{dimColor:true}))
   if (warning) out.push(line(warning,{color:'yellow'}))
   if (alertText()) out.push(line(alertText(),attention))
@@ -564,6 +615,21 @@ const meter=(tag,w,size)=>{
       const val=prefs[key]??def
       out.push(button('pref-'+key,(val?'[x] ':'[ ] ')+title,async()=>{prefs[key]=!val;await save()}))
     }
+    out.push(section('Apariencia'),cycle('theme',themes,'Tema'))
+    for(const [key,title,def] of [['colors','Color',true],['bold','Negritas',true],['icons','Iconos',true],['rules','Separadores',true],['singleRow','Menú compacto',false]]){
+      const on=prefs[key]??def
+      out.push(button('look-'+key,(on?'[x] ':'[ ] ')+title,async()=>{prefs[key]=!on;await save()}))
+    }
+    out.push(button('edit-tabs','Organizar pestañas',()=>toggle('editTabs'),accent))
+    if(prefs.editTabs) for(const key of order.filter(k=>k!=='config')){
+      const hidden=prefs.hidden||[]
+      out.push(row([button('show-'+key,(hidden.includes(key)?'[ ] ':'[x] ')+titles[key],async()=>{
+        prefs.hidden=hidden.includes(key)?hidden.filter(x=>x!==key):[...hidden,key];await save()
+      },{color:colors[key]}),button('up-'+key,'↑',async()=>{
+        const i=order.indexOf(key)
+        if(i>0){[order[i],order[i-1]]=[order[i-1],order[i]];prefs.pin=null;prefs.orderTabs=order;await save()}
+      })]))
+    }
     const pins=['agents','specs','tests','sessions','quotas','stats','usage','live','alerts']
     out.push(button('pin','Acceso · '+titles[prefs.pin||'agents']+' ›',async()=>{
       prefs.pin=pins[(pins.indexOf(prefs.pin||'agents')+1)%pins.length]
@@ -576,7 +642,7 @@ const meter=(tag,w,size)=>{
       await save()
     }),line('Comparte proyecto y perfil,'),line('estado y número de agentes.'))
   } else {
-    for(const k of Object.keys(titles).filter(k=>k!=='more'&&!main.includes(k))) out.push(nav(k))
+    for(const k of visibleTabs.filter(k=>!main.includes(k))) out.push(nav(k))
   }
   return Box({flexDirection:'column',children:out})
 }
@@ -596,7 +662,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 1.0.2',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 1.1.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -646,7 +712,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 1.0.2',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 1.1.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

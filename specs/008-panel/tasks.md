@@ -1,8 +1,8 @@
 # Iteraciones del panel
-- [ ] T1 · Temas y navegación
-- [ ] T2 · General y Tareas
-- [ ] T3 · Agentes y Eficiencia
-- [ ] T4 · Estadísticas y Cuotas
+- [x] T1 · Temas y navegación
+- [x] T2 · General y Tareas
+- [x] T3 · Agentes y Eficiencia
+- [x] T4 · Estadísticas y Cuotas
 - [ ] T5 · Tests y Actividad
 - [ ] T6 · Sesiones y Alertas
 - [ ] T7 · Perfiles y diagnóstico

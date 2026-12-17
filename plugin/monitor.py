@@ -241,7 +241,7 @@ def since(period):
     return int(today.timestamp()) if period == "today" else int(time.time()) - {"week":7, "month":30}[period]*86400
 
 
-def trends(rows):
+def trends(rows, window="five"):
     groups = {}
     for r in rows:
         groups.setdefault(r["name"], []).append(r)
@@ -251,17 +251,22 @@ def trends(rows):
         resets = 0
         base = None
         for a in group:
-            w = a["five"]
+            w = a.get(window) or {"p": None}
             if w["p"] is None or not w["reset"]:
                 base = None
-            elif not base or base["five"]["reset"] != w["reset"] or w["p"] < base["five"]["p"]:
-                if base and base["five"]["reset"] <= a["at"]:
+            elif not base or base[window]["reset"] != w["reset"] or w["p"] < base[window]["p"]:
+                if base and base[window]["reset"] <= a["at"]:
                     resets += 1
                 base = a
         delta = last["at"]-base["at"] if base else 0
-        rate = (last["five"]["p"]-base["five"]["p"])*3600/delta if delta >= 600 else None
-        eta = (100-last["five"]["p"])/rate if rate and rate > 0 else None
-        result.append(dict(name=name, samples=len(group), resets=resets,
+        rate = (last[window]["p"]-base[window]["p"])*3600/delta if delta >= 600 else None
+        eta = (100-last[window]["p"])/rate if rate and rate > 0 else None
+        values = [(r.get(window) or {}).get("p") for r in group]
+        series = values if len(values) <= 16 else [values[i*(len(values)-1)//15] for i in range(16)]
+        reason = ("Sin lectura" if values[-1] is None else "Reinicio sin fecha" if not base
+                  else "Menos de 10 min comparables" if delta < 600 else "")
+        result.append(dict(name=name, series=series, used=values[-1], reason=reason,
+                           reset=(last.get(window) or {}).get("reset"), samples=len(group), resets=resets,
                            rate=round(rate, 2) if rate is not None else None,
                            hours=round(eta, 2) if eta is not None else None, at=last["at"]))
     return result
@@ -317,11 +322,11 @@ def advise(events, limits):
     return findings
 
 
-def report(db, period, export):
+def report(db, period, export, window="five"):
     with db:
         history(db, [], int(time.time()))
     rows = [json.loads(r[0]) for r in db.execute("SELECT data FROM history WHERE at>=? ORDER BY at", (since(period),))]
-    data = dict(trends=trends(rows), accounts=rows)
+    data = dict(trends=trends(rows, window), accounts=rows)
     if not export:
         return {"trends": data["trends"]}
     dest = folder() / "reports" / (period+"-"+dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
@@ -406,8 +411,9 @@ def main():
         save_events(db, json.load(sys.stdin)["events"])
         print("{}")
     elif mode in ("stats", "report"):
-        period = sys.argv[2] if len(sys.argv)>2 else json.load(sys.stdin).get("period", "week")
-        print(json.dumps(report(db, period, mode=="report")))
+        opts = {} if len(sys.argv)>2 else json.load(sys.stdin)
+        period = sys.argv[2] if len(sys.argv)>2 else opts.get("period", "week")
+        print(json.dumps(report(db, period, mode=="report", "week" if mode=="stats" and opts.get("weekly") else "five")))
     elif mode == "settings":
         configure(db, sys.argv[2:])
     elif mode in ("poll", "cache", "retry", "renew", "active", "idle"):

@@ -127,9 +127,14 @@ async function flush($) {
   catch {if(token===epoch){queue=events.concat(queue);lost+=Math.max(0,queue.length-2000);queue=queue.slice(-2000)}}
   finally {if(token===epoch) flushing=false}
 }
-let stats=[]
+let stats=[], requestId=0
 async function loadStats($) {
-  try {stats=(await backend($,'stats')).trends} catch {stats=null}
+  const request=++requestId
+  const period=['week','today','month'][prefs.period||0]
+  try {
+    const data=await backend($,'stats',{period,weekly:!!prefs.weekly})
+    if(request===requestId) stats=data.trends
+  } catch {if(request===requestId) stats=null}
 }
 let lastPoll=0
 let visible=false, quota={}, pending='', expand='', confirmUntil=0, dueAt=0
@@ -599,12 +604,26 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     for(const item of items) out.push(line(item.name,{bold:true}),line(item.state+' · '+duration((item.end||now)-item.start),controlStyle(item.state)))
     if (tab==='tests') out.push(line('OK indica salida del comando'),line('Foco y bloqueo sin confirmar'))
 } else if(tab==='stats') {
-    out.push(line('Últimos 7 días · ventanas de 5h',accent),button('stats-refresh','Actualizar',()=>loadStats($)))
-    if(!stats?.length) out.push(line(stats?'Sin muestras':'Historial no disponible'))
-    for(const a of stats||[]) out.push(line(a.name+' · '+a.samples+' muestras',{bold:true}),
-      line('Reinicios observados · '+a.resets),
-      line(a.rate==null?'Ritmo desconocido':a.rate+' pp/h · '+(a.hours==null?'sin previsión':a.hours+'h hasta agotar')))
-    out.push(line('Estimación a ritmo constante'),line('/agentforge report week'))
+    out.push(cycle('period',['7 días','Hoy','30 días'],'Periodo',()=>loadStats($)),
+      cycle('weekly',['5 horas','Semanal'],'Cuota',()=>loadStats($)),
+      button('stats-refresh','Actualizar',()=>loadStats($),accent))
+    if(!stats?.length) out.push(line(stats?'Sin muestras':'Historial no disponible',attention))
+    for(const a of stats||[]){
+      const age=Math.max(0,now/1000-a.at)
+      out.push(section(a.name),bar(a.used,'resource','Uso'),
+        line((a.series||[]).map(v=>v==null?'·':'▁▂▃▄▅▆▇█'[Math.min(7,Math.floor(v*8/100))]).join('')+'  '+span(age),{color:'cyan'}),
+        line(a.samples+' muestras · '+a.resets+' reinicios'))
+      if(a.rate==null) out.push(line(a.reason||'Datos insuficientes',attention))
+      else {
+        out.push(line(a.rate+' puntos/h',{color:'suggestion',bold:true}))
+        if(a.reset<=now/1000||age>600) out.push(line('Última lectura antigua',attention))
+        else if(a.hours!=null&&a.used<100) out.push(line(a.hours*3600<a.reset-a.at?'Hasta agotar ≈ '+span(a.hours*3600)+' desde lectura':'Se reiniciaría antes',accent))
+      }
+    }
+    out.push(section('Cómo leer los datos'))
+    note('Cada muestra es una lectura de CCAM. La curva resume hasta 16 lecturas en orden y muestra la edad de la última. Un punto indica un dato ausente.')
+    note('Contamos reinicios al observar otra ventana tras vencer la anterior. Con dos lecturas separadas al menos 10 minutos en la misma ventana calculamos puntos de cuota por hora. La previsión supone un ritmo constante.')
+    out.push(line('/agentforge report '+['week','today','month'][prefs.period||0],accent))
 } else if(tab==='quotas') {
     const order=prefs.order||0
     const accounts=sortAccounts(quota.accounts||[],order)
@@ -615,14 +634,16 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     if(pending||quota.busy) out.push(line(pending==='renew'?'Renovando…':'Consultando…',accent))
     if(quota.error) out.push(line('Sin datos nuevos · revisar CCAM y Python',attention))
     if(!accounts.some(a=>a.name===profile)) out.push(line('Perfil activo sin identificar',{dimColor:true}))
-const meter=(tag,w,size)=>{
+    const meter=(tag,w,size)=>{
+      const used=w.p
+      if(prefs.free&&used!=null) w={...w,p:100-used}
       const label=tag+' '
       if(w.p==null) return [line(label+'—'.padEnd(size+5),{dimColor:true})]
       const units=w.p===0?0:w.p===100?size*8:Math.min(size*8-1,Math.max(1,Math.round(w.p*size*8/100)))
       const filled='█'.repeat(Math.floor(units/8))+(' ▏▎▍▌▋▊▉'[units%8].trim())
       const rest='░'.repeat(size-filled.length)
-      return [line(label,{bold:true}),...(filled?[line(filled,shade(w.p))]:[]),
-        ...(rest?[line(rest,{dimColor:true})]:[]),line(' '+pct(w).padStart(4),shade(w.p))]
+      return [line(label,{bold:true}),...(filled?[line(filled,shade(used))]:[]),
+        ...(rest?[line(rest,{dimColor:true})]:[]),line(' '+pct(w).padStart(4),shade(used))]
     }
     const bars=a=>{
       if(width>=30) {
@@ -633,7 +654,7 @@ const meter=(tag,w,size)=>{
           out.push(Text({children:meter(tag,w,Math.max(1,width-9))}))
       }
     }
-    out.push(line('Consumo · 5 horas y semanal',{bold:true}))
+    out.push(cycle('free',['Consumo','Disponible'],'5 horas y semanal'))
     for(const [i,a] of accounts.entries()) {
       const current=a.name===profile, open=expand?expand===a.name:current
       const ok=a.status==='ok', age=a.at?now/1000-a.at:null
@@ -646,7 +667,7 @@ const meter=(tag,w,size)=>{
       out.push(line((current?'Activa · ':'')+(age==null?'Edad desconocida':(age>90?'Antiguos · ':'Datos · ')+span(age)),age>90?attention:{dimColor:true}))
       if(!ok) {
         if(a.five.p==null&&a.week.p==null) continue
-        out.push(line('Último consumo conocido',attention))
+        out.push(line('Última lectura conocida',attention))
         bars(a)
       }
       for(const [name,w] of [['5h',a.five],['Sem',a.week],...a.models.map(m=>[m.name,m])]) {
@@ -770,7 +791,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 1.3.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 1.4.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -820,7 +841,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 1.3.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 1.4.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

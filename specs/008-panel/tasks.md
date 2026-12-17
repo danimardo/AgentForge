@@ -3,7 +3,7 @@
 - [x] T2 · General y Tareas
 - [x] T3 · Agentes y Eficiencia
 - [x] T4 · Estadísticas y Cuotas
-- [ ] T5 · Tests y Actividad
+- [x] T5 · Tests y Actividad
 - [ ] T6 · Sesiones y Alertas
 - [ ] T7 · Perfiles y diagnóstico
 - [ ] T8 · Memoria local

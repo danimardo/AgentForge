@@ -599,10 +599,27 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     out.push(button('to-usage','Comparar consumo ›',()=>go('usage'),accent))
 
   } else if (tab==='tests'||tab==='live') {
-    const items=tab==='tests'?checksShowing:[...live.values(),...records]
-    if (!items.length) out.push(line('Sin eventos observados'))
-    for(const item of items) out.push(line(item.name,{bold:true}),line(item.state+' · '+duration((item.end||now)-item.start),controlStyle(item.state)))
-    if (tab==='tests') out.push(line('OK indica salida del comando'),line('Foco y bloqueo sin confirmar'))
+    const testing=tab==='tests'
+    const items=testing?checksShowing:[...live.values(),...records]
+    const pendingItems=items.filter(i=>i.end==null)
+    const done=items.filter(i=>i.end!=null)
+    const errors=done.filter(i=>i.state==='error'||i.state==='denegada')
+    out.push(section(testing?'Controles detectados':'Herramientas observadas'),
+      line(pendingItems.length+' en curso · '+errors.length+' errores',errors.length?attention:accent))
+    if(done.length) out.push(bar(ratio(done.filter(i=>i.state==='OK').length,done.length),'success','OK'))
+    const key=testing?'testFilter':'eventFilter'
+    out.push(cycle(key,['Todos','En curso','Errores','Más largos'],'Mostrar'))
+    const list=[items,pendingItems,errors,[...done].sort((a,b)=>(b.end-b.start)-(a.end-a.start))][prefs[key]||0]
+    if(!list.length) out.push(line('Sin eventos observados',{dimColor:true}))
+    for(const item of list){
+      out.push(line(item.name,{bold:true,color:item.check?'cyan':'suggestion'}),
+        line(item.state+' · '+duration((item.end??now)-item.start)+' · '+item.owner,controlStyle(item.state)))
+      if(item.end==null&&item.check){
+        const prev=done.filter(i=>i.name===item.name&&i.state==='OK')
+        if(prev.length>=2)out.push(line('Media del tipo · '+duration(prev.reduce((n,i)=>n+i.end-i.start,0)/prev.length)+' ('+prev.length+')',{dimColor:true}))
+      }
+    }
+    if(testing) note('OK indica la salida del comando. La duración media agrupa controles del mismo tipo y puede incluir suites distintas.')
 } else if(tab==='stats') {
     out.push(cycle('period',['7 días','Hoy','30 días'],'Periodo',()=>loadStats($)),
       cycle('weekly',['5 horas','Semanal'],'Cuota',()=>loadStats($)),
@@ -791,7 +808,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 1.4.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 1.5.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -841,7 +858,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 1.4.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 1.5.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}
@@ -889,7 +906,7 @@ export function register(on) {
     const key=++serial,token=epoch
     const name=clean(e.tool), label=['Bash','PowerShell'].includes(name)?kind(String(e.command||'')):''
     const item={name:label||describe(e),state:'en curso',check:!!label,start:await $.clock.now(),
-      question:name==='AskUserQuestion',delegation:name==='Agent'||name==='Task'}
+      owner:e.agentId?idMap.get(e.agentId)||'Subagente':'Principal',question:name==='AskUserQuestion',delegation:name==='Agent'||name==='Task'}
     if(item.delegation) Object.assign(item,{role:role(e.subagent_type),model:compactModel(e.model),level:effort(e.effort)})
     if(label) checks.unshift(item)
     live.set(key,item)
@@ -906,8 +923,8 @@ export function register(on) {
           item.state=!result?'interrumpida':result.deny?'denegada':result.isError?'error':
             e.run_in_background?'segundo plano · sin confirmar':'OK'
           if(item.check) measure('check',item.start,item.end,{check:item.name,state:item.state})
-          records.unshift(item);records=records.slice(0,20)
-          checks=checks.filter((x,i)=>!x.end||i<15)
+          records.unshift(item);records=records.slice(0,60)
+          checks=checks.filter((x,i)=>!x.end||i<40)
           if (['Write','Edit','MultiEdit','Bash','PowerShell'].includes(name) &&
               /tasks\.md|git\s+(switch|checkout|pull|merge)/i.test(String(e.file_path||e.command||''))) schedule($)
           redraw($)

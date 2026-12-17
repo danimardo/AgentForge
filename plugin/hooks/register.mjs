@@ -73,7 +73,7 @@ async function refresh($) {
             if (!file || file.isLink) return {name,error:'sin tasks.md local'}
             if (file.size>2*1024*1024) return {name,error:'supera 2 MiB'}
             const body=await $.fs.read(dir+'/tasks.md')
-            return {name,...count(body),phases:phases(body)}
+            return {name,modified:file.mtimeMs||0,...count(body),phases:phases(body)}
           } catch { return {name,error:'sin lectura'} }
         })))
       }
@@ -208,8 +208,9 @@ function phases(text) {
     if (/^#{2,3}\s+/.test(s)) name=clean(s.replace(/^#+\s+/,''))
     const m=s.match(/^[-*+]\s+\[([ xX])\](?:\s|$)/)
     if (!m) continue
-    if (sections.at(-1)?.name!==name) sections.push({name,total:0,done:0})
+    if (sections.at(-1)?.name!==name) sections.push({name,total:0,done:0,items:[]})
     const part=sections.at(-1)
+    part.items.push({done:m[1]!==' ',text:clean(s.slice(m[0].length))})
     part.total++
     if (m[1]!==' ') part.done++
   }
@@ -364,9 +365,6 @@ function draw($,e) {
   const {Box,Text,Button}=$.ui.resolve(e)
   const width=Math.max(8,e.props.bodyColumns || 36)
   const rows=e.props.bodyRows || e.props.scroll?.bodyRows || 22
-  const size=Math.max(1,Math.min(15,Math.floor((rows-7)/2)))
-  const pages=Math.max(1,Math.ceil(specs.length/size))
-  page=Math.min(page,pages-1)
   const themes=['AgentForge','Minimalista','Alto contraste','Claude','Monocromático']
   const line=(str,props={})=>{
     const style={...props}
@@ -471,46 +469,93 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     if (full || a.key===detail) out.push(line((statuses[a.status]||'sin confirmar')+' · '+a.source,{dimColor:true}))
     if (a.key===detail) out.push(line('Salida · '+number(a.usage)+' tokens'),line('Más detalles en /tasks'))
   }
+  const blocks={state:['Estado','live'],progress:['Proyecto','specs'],focus:['Especificación','specs'],
+    team:['Equipo','agents'],tests:['Verificaciones','tests'],resources:['Contexto','usage'],
+    balance:['Cuotas','quotas'],timer:['Sesión','sessions']}
+  const homeOrder=prefs.blocks||Object.keys(blocks)
+  const globalProgress=()=>{
+    out.push(line(t.label,{bold:true}))
+    if(t.total) out.push(bar(ratio(t.done,t.total),'progress'))
+  }
   if (tab==='home') {
-    if (current) {
-      out.push(line((picked?'Elegida · ':'Rama · ')+current.name,{bold:true}),line(current.error||current.done+'/'+current.total+' marcadas',current.error?attention:accent))
-      const phase=current.phases?.find(x=>x.name&&x.done<x.total)
-      if (phase) out.push(line('Pendiente · '+phase.name,attention),line(phase.done+'/'+phase.total+' en esa fase'))
+    for(const k of homeOrder){
+      const collapsed=prefs.folded?.includes(k)
+      if(!blocks[k]||prefs[k]===false||k==='balance'&&!prefs.balance||
+        k==='focus'&&!current||k==='tests'&&!checksShowing.length||k==='resources'&&context==null) continue
+      const [name,dest]=blocks[k]
+      out.push(row([button('fold-'+k,collapsed?'+':'−',async()=>{
+        prefs.folded=collapsed?prefs.folded.filter(x=>x!==k):[...(prefs.folded||[]),k];await save()
+      }),button('block-'+k,name.toUpperCase(),()=>go(dest),{color:colors[dest],bold:true})]))
+      if(collapsed) continue
+      if(k==='state'){
+        const last=[...live.values()].at(-1)
+        out.push(line((headline()||'Sin actividad observada')+(last?' · '+duration(now-last.start):''),alertText()?attention:last?accent:{}))
+      }
+      if(k==='progress') globalProgress()
+      if(k==='focus'){
+        out.push(line((picked?'Elegida · ':'Rama · ')+current.name,{bold:true}))
+        if(current.total)out.push(bar(ratio(current.done,current.total),'progress','', ' · '+current.done+'/'+current.total))
+        else out.push(line(current.error||'Sin casillas',attention))
+        const phase=current.phases?.find(x=>x.name&&x.done<x.total)
+        if(phase&&prefs.phase!==false) out.push(line('Pendiente · '+phase.name,attention),
+          bar(ratio(phase.done,phase.total),'progress','',' · '+phase.done+'/'+phase.total))
+      }
+      if(k==='tests') for(const check of checksShowing.slice(0,2)) out.push(line(stat(check),controlStyle(check.state)))
+      if(k==='team'){
+        principalLine()
+        if(!knownAgents) out.push(line('Agentes sin confirmar · /tasks'))
+        const limit=prefs.compact?1:Math.max(1,Math.floor((rows-out.length-6)/2))
+        for(const a of running.slice(0,limit)) agent(a,false)
+        if (running.length>limit) out.push(line('+'+(running.length-limit)+' en Agentes'))
+        if (!running.length) for (const a of [...live.values()].filter(i=>i.delegation).slice(-3))
+          out.push(line(a.role+' · solicitado'),modelLine(a.model,a.level))
+      }
+      if(k==='resources')out.push(bar(context))
+      if(k==='balance'){
+        const a=quota.accounts?.find(a=>a.name===profile&&a.status==='ok')
+        if(a)out.push(bar(a.five.p,'resource','5h'),bar(a.week.p,'resource','Sem'))
+        else out.push(line('Sin lectura activa · abrir Cuotas',{dimColor:true}))
+      }
+      if(k==='timer')out.push(line(duration(now-started)+' desde la carga',{bold:true}))
     }
-    if (prefs.progress!==false) {
-      out.push(line(t.label))
-      if (t.total) {
-        const n=Math.max(4,Math.min(width-9,30)), f=t.done/t.total, fill=Math.floor(n*f)
-        out.push(Text({children:[
-          Text({color:'suggestion',children:['█'.repeat(fill)]}),
-          Text({dimColor:true,children:['░'.repeat(n-fill)]}),
-          Text({bold:true,children:[' '+(Math.floor(f*1000)/10).toFixed(1).replace('.',',')+' %']})
-        ]}))
+    out.push(button('update','Actualizar',()=>refresh($),accent))
+  } else if (tab==='specs') {
+    globalProgress()
+    const filters=['Todas','Pendientes','Completadas','Sin iniciar']
+    const filtered=specs.filter(s=>[true,s.total>s.done,s.total>0&&s.total===s.done,s.total>0&&!s.done][prefs.taskFilter||0])
+    const sorter=[null,(a,b)=>b.done/b.total-a.done/a.total,(a,b)=>(b.total-b.done)-(a.total-a.done),(a,b)=>b.modified-a.modified][prefs.taskSort||0]
+    if(sorter)filtered.sort(sorter)
+    const size=Math.max(1,Math.min(30,Math.floor((rows-out.length-4)/(prefs.taskDetail?3:2))))
+    const pages=Math.max(1,Math.ceil(filtered.length/size))
+    page=Math.min(page,pages-1)
+    out.push(cycle('taskSort',['Número','Progreso','Pendientes','Cambio reciente'],'Orden',()=>page=0),
+      cycle('taskFilter',filters,'Filtro',()=>page=0),
+      row([button('prev','‹',()=>page=Math.max(0,page-1)),line((page+1)+'/'+pages),
+      button('next','›',()=>page=Math.min(pages-1,page+1)),
+      button('task-density',prefs.taskDetail?'Detallada':'Compacta',()=>toggle('taskDetail'))]))
+    for(const [i,s] of filtered.slice(page*size,(page+1)*size).entries()){
+      const percent=ratio(s.done,s.total),open=detail===s.name
+      const activeBranch=branch.split(' · ')[0].split('/').pop()===s.name
+      out.push(button('pick-'+i,(open?'− ':'+ ')+(activeBranch?'★ ':'')+s.name,()=>{detail=open?'':s.name},
+        {color:activeBranch?'claude':shadeFor(percent,'progress'),bold:true}))
+      if(!s.total)out.push(line(s.error||'Sin casillas',{dimColor:true}))
+      else {
+        out.push(bar(percent,'progress','',prefs.taskDetail?'':' · '+s.done+'/'+s.total+' · −'+(s.total-s.done)))
+        if(prefs.taskDetail)out.push(line(s.done+'/'+s.total+' marcadas · restan '+(s.total-s.done)))
+      }
+      if(open){
+        out.push(button('choose-'+i,'Seleccionar en General',()=>{picked=s.name;tab='home'},accent))
+        for(const [j,phase] of (s.phases||[]).entries()){
+          const key='part-'+i+'-'+j,expanded=prefs.openPhase===s.name+'#'+j
+          out.push(button(key,(expanded?'− ':'+ ')+(phase.name||'Tareas sin fase'),()=>{prefs.openPhase=expanded?'':s.name+'#'+j},accent),
+            bar(ratio(phase.done,phase.total),'progress','',' · '+phase.done+'/'+phase.total))
+          if(expanded)for(const task of phase.items)out.push(line((task.done?'✓ ':'○ ')+task.text,{color:task.done?'success':'text'}))
+        }
       }
     }
-    if (checksShowing.length && prefs.tests!==false) {
-      out.push(line(checksShowing[0].end!=null?'Último control':'Comprobando',{bold:true}))
-      for (const check of checksShowing.slice(0,2)) out.push(line(stat(check),controlStyle(check.state)))
-    }
-    if (prefs.team!==false) {
-      principalLine()
-      if(!knownAgents) out.push(line('Agentes sin confirmar · /tasks'))
-      const limit=prefs.compact?1:Math.max(1,Math.floor((rows-out.length-2)/2))
-      for(const a of running.slice(0,limit)) agent(a,false)
-      if (running.length>limit) out.push(line('+'+(running.length-limit)+' en Agentes'))
-      if (!running.length) for (const a of [...live.values()].filter(i=>i.delegation).slice(-3))
-        out.push(line(a.role+' · solicitado'),modelLine(a.model,a.level))
-    }
-    if (live.size && !alertText() && ![...live.values()].some(i=>i.check)) out.push(line('Ahora · '+headline(),accent))
-    out.push(button('update','Actualizar',()=>refresh($)))
-  } else if (tab==='specs') {
-    out.push(row([button('prev','‹',()=>page=Math.max(0,page-1)),line((page+1)+'/'+pages),
-      button('next','›',()=>page=Math.min(pages-1,page+1))]))
-    for (const [i,s] of specs.slice(page*size,(page+1)*size).entries()) {
-      out.push(button('pick-'+i,(s===current?'• ':'')+s.name.slice(0,width-2),()=>{picked=s.name;tab='home'}),
-        line(s.error || (s.total?s.done+'/'+s.total+' · restan '+(s.total-s.done):'Sin casillas'),{dimColor:true}))
-    }
-    if (!specs.length) out.push(line('Sin especificaciones'))
+    if(!filtered.length)out.push(line('Sin especificaciones para este filtro'))
+    note('Las barras cuentan casillas marcadas. El signo − indica cuántas quedan. Una marca no confirma pruebas ni aceptación.')
+
   } else if (tab==='agents') {
     principalLine()
     if (!knownAgents) out.push(line('Sin datos actuales · /tasks'))
@@ -630,6 +675,15 @@ const meter=(tag,w,size)=>{
         if(i>0){[order[i],order[i-1]]=[order[i-1],order[i]];prefs.pin=null;prefs.orderTabs=order;await save()}
       })]))
     }
+    out.push(button('edit-home','Organizar General',()=>toggle('editHome'),accent))
+    if(prefs.editHome){
+      for(const k of homeOrder)out.push(row([button('visible-'+k,((prefs[k]??(k!=='balance'))?'[x] ':'[ ] ')+blocks[k][0],async()=>{
+        prefs[k]=!(prefs[k]??(k!=='balance'));await save()
+      }),button('lift-'+k,'↑',async()=>{
+        const list=[...homeOrder],i=list.indexOf(k)
+        if(i>0){list.splice(i,1);list.splice(i-1,0,k);prefs.blocks=list;await save()}
+      })]))
+    }
     const pins=['agents','specs','tests','sessions','quotas','stats','usage','live','alerts']
     out.push(button('pin','Acceso · '+titles[prefs.pin||'agents']+' ›',async()=>{
       prefs.pin=pins[(pins.indexOf(prefs.pin||'agents')+1)%pins.length]
@@ -662,7 +716,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 1.1.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 1.2.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -712,7 +766,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 1.1.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 1.2.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

@@ -13,6 +13,13 @@ const optionHint = '[' + options.map(([name])=>name).join(' | ') + ']'
 let root = '', projectKey = '', enabled = false, auto = false
 let branch = '', specs = [], warning = '', page = 0, tab = 'home', generation = 0
 let timer, loading = false
+let originTasks=null, combined=false, comparable=false, stamp='', scanStatus='', lastSnapshot='', checkedAt=0
+async function fetchTasks($) {
+  const result=await $.process.run(['python','-I','-S','progress.py'],{
+    cwd:$.plugin.root,stdin:JSON.stringify({root}),timeoutMs:15000})
+  if(result.exitCode||result.isStdoutTruncated)throw Error('progress')
+  return JSON.parse(result.stdout)
+}
 let checks = [], live = new Map(), serial = 0
 const clean = s => String(s).replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '').slice(0,120)
 function count(text) {
@@ -45,46 +52,83 @@ async function locate($, cwd) {
 
 async function refresh($) {
   const token=++generation
-  let nextBranch='', notice='', list=[]
-  if (await $.fs.exists(root+'/.git')) {
-    try {
-      const git=await $.process.run(['git','--no-optional-locks','-C',root,'rev-parse',
-        '--abbrev-ref','HEAD','--path-format=absolute','--git-dir','--git-common-dir'],{timeoutMs:3000})
-      const [name,dir,common]=git.stdout.trim().split(/\r?\n/)
-      if (!git.exitCode && name && common)
-        nextBranch=clean(name)+(dir!==common?' · worktree':'')
-    } catch {}
-    if (!nextBranch) nextBranch='Rama sin confirmar'
-  }
-  try {
-    const path=root+'/specs'
-    if (await $.fs.exists(path)) {
-      const entries=await $.fs.list(root)
-      if (entries.some(i=>i.name==='specs' && i.isLink)) throw Error('link')
-      const folders=(await $.fs.list(path)).filter(i=>!i.isLink && i.kind!=='file' &&
-        !i.name.startsWith('.') && !/[\\/]/.test(i.name)).sort((a,b)=>a.name.localeCompare(b.name))
-      if (folders.length>200) notice='Vista parcial · primeras 200 carpetas'
-      for (let i=0;i<Math.min(folders.length,200);i+=5) {
-        if (token!==generation || !enabled) return
-        list.push(...await Promise.all(folders.slice(i,Math.min(i+5,200)).map(async item=>{
-          const name=clean(item.name), dir=path+'/'+item.name
-          try {
-            const file=(await $.fs.list(dir)).find(f=>f.name==='tasks.md')
-            if (!file || file.isLink) return {name,error:'sin tasks.md local'}
-            if (file.size>2*1024*1024) return {name,error:'supera 2 MiB'}
-            const body=await $.fs.read(dir+'/tasks.md')
-            return {name,modified:file.mtimeMs||0,...count(body),phases:phases(body)}
-          } catch { return {name,error:'sin lectura'} }
-        })))
-      }
-    }
-  } catch { notice='No se pudo leer specs' }
-  if (token!==generation || !enabled) return
-  specs=list
-  branch=nextBranch
-  warning=notice || (list.some(i=>i.error) ? 'Recuento parcial · ver Tareas' : '')
-  page=0
+  loading=true
   redraw($)
+  let nextBranch='', notice='', list=[], available=false, shared=false, clock='', worktree=false, integrated=null
+  try {
+    if (await $.fs.exists(root+'/.git')) {
+      try {
+        const git=await $.process.run(['git','--no-optional-locks','-C',root,'rev-parse',
+          '--abbrev-ref','HEAD','--path-format=absolute','--git-dir','--git-common-dir'],{timeoutMs:3000})
+        const [name,dir,common]=git.stdout.trim().split(/\r?\n/)
+        worktree=!!common&&dir!==common
+        if (!git.exitCode && name && common)
+          nextBranch=clean(name)+(dir!==common?' · worktree':'')
+      } catch {}
+      if (!nextBranch) nextBranch='Rama sin confirmar'
+    }
+    try {
+      available=await $.fs.exists(root+'/progreso.ps1')||worktree
+      if(available&&!prefs.localTasks){
+        try{
+          const data=await fetchTasks($)
+          if(Array.isArray(data.specs)){
+            list=data.specs
+            clock=data.clock
+            integrated=data.main||null
+            shared=true
+            for(const s of list){
+              s.source=clean(s.source)
+              for(const phase of s.phases){
+                phase.name=clean(phase.name)
+                for(const task of phase.items)task.text=clean(task.text)
+              }
+            }
+          }else available=false
+        }catch{notice='Fallo al combinar · vista local'}
+      }
+      const path=root+'/specs'
+      if (!shared&&await $.fs.exists(path)) {
+        const entries=await $.fs.list(root)
+        if (entries.some(i=>i.name==='specs' && i.isLink)) throw Error('link')
+        const folders=(await $.fs.list(path)).filter(i=>!i.isLink && i.kind!=='file' &&
+          !i.name.startsWith('.') && !/[\\/]/.test(i.name)).sort((a,b)=>a.name.localeCompare(b.name))
+        if (folders.length>200) notice='Vista parcial · primeras 200 carpetas'
+        for (let i=0;i<Math.min(folders.length,200);i+=5) {
+          if (token!==generation || !enabled) return
+          list.push(...await Promise.all(folders.slice(i,Math.min(i+5,200)).map(async item=>{
+            const name=clean(item.name), dir=path+'/'+item.name
+            try {
+              const file=(await $.fs.list(dir)).find(f=>f.name==='tasks.md')
+              if (!file || file.isLink) return {name,error:'sin tasks.md local'}
+              if (file.size>2*1024*1024) return {name,error:'supera 2 MiB'}
+              const body=await $.fs.read(dir+'/tasks.md')
+              return {name,modified:file.mtimeMs||0,...count(body),phases:phases(body)}
+            } catch { return {name,error:'sin lectura'} }
+          })))
+        }
+      }
+    } catch { notice='No se pudo leer specs' }
+    if (token!==generation || !enabled) return
+    const currentTime=await $.clock.now()
+    if(token!==generation||!enabled)return
+    checkedAt=currentTime
+    stamp=clock||new Date(currentTime).toTimeString().slice(0,8)
+    const snapshot=JSON.stringify(list.map(s=>[s.name,s.done,s.total,s.source]))
+    scanStatus=lastSnapshot===snapshot?'Mismas cifras':lastSnapshot?'Cifras actualizadas':'Leído'
+    lastSnapshot=snapshot
+    if(shared!==combined)page=0
+    originTasks=integrated
+    combined=shared
+    comparable=available
+    specs=list
+    branch=nextBranch
+    warning=notice || (list.some(i=>i.error) ? 'Recuento parcial · ver Tareas' : '')
+  } catch {
+    if(token===generation){checkedAt=now;warning='Error al actualizar · datos anteriores'}
+  } finally {
+    if(token===generation){loading=false;redraw($)}
+  }
 }
 
 function schedule($) {
@@ -94,7 +138,7 @@ function schedule($) {
     timer=undefined
     if (!enabled) return
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    finally { loading=false; redraw($) }
+    finally { redraw($) }
   })
 }
 
@@ -362,6 +406,7 @@ async function startMonitor($) {
     now=await $.clock.now()
     turns++
     if(turns%30===0) await flush($)
+    if(visible&&comparable&&!loading&&['home','specs'].includes(tab)&&now-checkedAt>=60000) schedule($)
     if(visible&&tab==='quotas') {
       if(now>=dueAt) fetchQuota($,dueAt?'poll':'cache')
     } else {
@@ -409,6 +454,7 @@ function draw($,e) {
   const save=()=>$.store.set('view:'+projectKey,prefs)
   const go=async key=>{
     tab=key;detail='';confirmUntil=0
+    if(comparable&&['home','specs'].includes(key)&&!loading&&now-checkedAt>15000) await refresh($)
     if(key==='resources') await resources($)
     if(key==='knowledge') await loadCards($)
     if(key==='stats') await loadStats($)
@@ -499,6 +545,14 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     balance:['Cuotas','quotas'],timer:['Sesión','sessions']}
   const homeOrder=prefs.blocks||Object.keys(blocks)
   const globalProgress=()=>{
+    if(comparable){
+      out.push(button('task-scope',combined?'Vista · progreso.ps1 ›':'Vista · carpeta local ›',async()=>{
+        prefs.localTasks=combined
+        page=0
+        await save()
+        await refresh($)
+      },{color:'cyan',bold:true}))
+    }
     out.push(line(t.label,{bold:true}))
     if(t.total) out.push(bar(ratio(t.done,t.total),'progress'))
   }
@@ -519,6 +573,7 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
       if(k==='progress') globalProgress()
       if(k==='focus'){
         out.push(line((picked?'Elegida · ':'Rama · ')+current.name,{bold:true}))
+        if(current.source)out.push(line(current.source,{dimColor:true}))
         if(current.total)out.push(bar(ratio(current.done,current.total),'progress','', ' · '+current.done+'/'+current.total))
         else out.push(line(current.error||'Sin casillas',attention))
         const phase=current.phases?.find(x=>x.name&&x.done<x.total)
@@ -543,9 +598,16 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
       }
       if(k==='timer')out.push(line(duration(now-started)+' desde la carga',{bold:true}))
     }
-    out.push(button('update','Actualizar',()=>refresh($),accent))
+    out.push(button('update',loading?'Actualizando…':'Actualizar',()=>refresh($),accent))
+    if(stamp)out.push(line(scanStatus+' · '+stamp,{dimColor:true}))
   } else if (tab==='specs') {
     globalProgress()
+    out.push(button('update','Actualizar · '+(stamp||'tareas'),()=>refresh($),accent))
+    if(stamp)out.push(line(scanStatus,{dimColor:true}))
+    if(combined){
+      if(originTasks)out.push(line('origin/main · '+originTasks.done+'/'+originTasks.total,accent))
+      note('Se elige la copia con más marcas por spec. Puede incluir trabajo sin integrar.')
+    }
     const filters=['Todas','Pendientes','Completadas','Sin iniciar']
     const filtered=specs.filter(s=>[true,s.total>s.done,s.total>0&&s.total===s.done,s.total>0&&!s.done][prefs.taskFilter||0])
     const sorter=[null,(a,b)=>b.done/b.total-a.done/a.total,(a,b)=>(b.total-b.done)-(a.total-a.done),(a,b)=>b.modified-a.modified][prefs.taskSort||0]
@@ -570,6 +632,7 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
         if(detailed)out.push(line(s.done+'/'+s.total+' marcadas · restan '+(s.total-s.done)))
       }
       if(open){
+        if(s.source)out.push(line(s.source,accent))
         out.push(button('choose-'+i,'Seleccionar en General',()=>{picked=s.name;tab='home'},accent))
         for(const [j,phase] of (s.phases||[]).entries()){
           const key='part-'+i+'-'+j,expanded=prefs.openPhase===s.name+'#'+j
@@ -864,7 +927,7 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
   }
   const tips={
     home:'Las casillas proceden de tasks.md. La primera pendiente puede pertenecer a otra fase. No acredita que se hayan pasado pruebas.',
-    specs:'La barra divide las casillas marcadas entre todas las detectadas. Pulsa una carpeta para consultar sus fases.',
+    specs:combined?'Por spec se elige la copia con más tareas T marcadas. Puede incluir trabajo sin integrar. Abre una spec para ver la fuente.':'La barra cuenta casillas del directorio abierto. Pulsa una carpeta para consultar sus fases.',
     agents:'El rol puede deducirse de la descripción. Un esfuerzo sin confirmar indica que falta una señal del proveedor.',
     usage:'Contexto mide la ventana actual. Reutilización divide lecturas de caché entre entrada nueva, lectura y escritura. Ninguna barra mide ahorro económico.',
     live:'Se conservan hasta 60 herramientas finalizadas desde la carga. Los tiempos pueden solaparse.',
@@ -890,6 +953,7 @@ export function register(on) {
   on('session.start',async ($,e,next)=>{
     if (e.isInteractive && e.surface==='terminal') {
       await stopMonitor($); timer?.cancel(); timer=undefined; generation++; loading=false
+      combined=false;comparable=false;stamp='';lastSnapshot='';checkedAt=0
       root=''; projectKey=''; enabled=false; live.clear(); specs=[]; checks=[]
       branch=''; warning=''; tab='home'; page=0
       try {
@@ -901,7 +965,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 2.1.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 2.2.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             if(tab==='resources') await resources($)
@@ -955,7 +1019,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 2.1.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 2.2.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

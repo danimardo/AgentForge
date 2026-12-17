@@ -1,6 +1,6 @@
 # Manual de uso de AgentForge
 
-**Panel 2.1.0 · Piloto de trazabilidad · 17 de diciembre de 2026**
+**Panel 2.2.0 · Piloto de trazabilidad · 17 de diciembre de 2026**
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
@@ -100,7 +100,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 2.1.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 2.2.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -115,13 +115,21 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 2.1.0
+### Cómo utilizar el panel 2.2.0
 
 **Lectura rápida**. Busca la fase pendiente en amarillo y el porcentaje en negrita. La parte tenue de la barra representa las casillas pendientes. El color de acento identifica la pestaña seleccionada, los agentes que trabajan y la actividad actual. El coordinador lleva el color de Claude. El magenta destaca esfuerzos altos (`high`, `xhigh` o `max`).
 
 En **Tests**, el acento indica que el comando sigue en curso, el verde indica `OK`, el rojo señala error o denegación y el amarillo indica interrupción o resultado sin confirmar. Los tonos dependen del tema. Las etiquetas siguen disponibles sin color.
 
 En sesiones abiertas ejecuta `/reload-plugins --force` y después `/agentforge`. Si sigue cargada la versión anterior, reabre Claude con el mismo perfil y recupera la conversación con `claude --resume`. El panel se distribuye como Mod dentro del plugin AgentForge. El repositorio es público. Mantén en local las bases, capturas e informes con información real.
+
+### Por qué hay varios recuentos en LexVox
+
+**Vista · progreso.ps1** aparece de forma predeterminada al detectar el script compatible de la raíz principal, incluso si estás en un worktree. El complemento reproduce su criterio sin ejecutar el script ni escribir en el historial. Cuenta líneas con guion, casilla e identificador T de dos a cuatro dígitos y sufijo opcional. Para cada especificación toma la copia con más marcas entre raíz, worktrees de Claude y ramas del mismo nombre locales o de origin. En un empate conserva la primera. Una tarea reabierta en una rama puede seguir marcada en otra.
+
+Pulsa **Vista · progreso.ps1** para alternar con **Vista · carpeta local**, que cuenta las casillas de tu carpeta abierta fuera de bloques de código. En **Tareas** abre una especificación para ver la fuente. La línea **origin/main** muestra por separado las tareas T de la referencia local del remoto. El panel no descarga cambios ni modifica Git.
+
+**Actualizar** en General o Tareas vuelve a leer los archivos y muestra la hora de la consulta. Si pone **Mismas cifras** se ha completado la lectura y el recuento no ha cambiado. En estos proyectos se comprueba cada minuto mientras está visible una de esas vistas. Si falla la combinación se indica la vista local. Las marcas no reflejan código aún sin marcar ni garantizan verificaciones superadas.
 
 ### Primer recorrido
 

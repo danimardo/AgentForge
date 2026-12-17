@@ -1,6 +1,6 @@
 # Estado y decisiones de AgentForge
 
-17 de diciembre de 2026 · Panel local 2.1.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+17 de diciembre de 2026 · Panel local 2.2.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Piloto de rendimiento
 

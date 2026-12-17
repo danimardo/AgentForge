@@ -3,7 +3,7 @@ const pane = {plugin:'agentforge',component:'Pane',requestId:'agentforge',surfac
  viewport:{columns:165,rows:42,isFullscreen:true},props:{title:'AgentForge',isFocused:true,bodyColumns:42,
  placement:'inline',scroll:{offset:0,bodyRows:24},view:{}}} as const
 
-function setup(on, saved = new Map(), project=true, tool=()=>({result:'ok'}), agents=[], runner=null) {
+function setup(on, saved = new Map(), project=true, tool=()=>({result:'ok'}), agents=[], runner=null, hasProgress=false) {
  const clock=mock.clock(on)
  const opened = []
  on('settings.read',()=>({value:{effortLevel:'medium'}}))
@@ -17,7 +17,7 @@ function setup(on, saved = new Map(), project=true, tool=()=>({result:'ok'}), ag
  on('command.register',()=>({value:undefined}))
  on('store.get',($,e)=>({value:saved.get(e.key)}))
  on('store.set',($,e)=>{saved.set(e.key,e.value);return {value:undefined}})
- on('fs.exists',($,e)=>({value:project && /[\\/](specs|\.specify|\.git)$/.test(e.path)}))
+ on('fs.exists',($,e)=>({value:(hasProgress&&e.path.endsWith('progreso.ps1'))||project && /[\\/](specs|\.specify|\.git)$/.test(e.path)}))
  on('fs.list',($,e)=>({value:e.path.endsWith('specs') ? [{name:'001-prueba',kind:'directory',isLink:false}] :
  e.path.endsWith('001-prueba') ? [{name:'tasks.md',kind:'file',isLink:false}] : []}))
  on('fs.read',()=>({value:'- [X] T001\n~~~\n- [ ] ejemplo\n~~~\n- [ ] T002'}))
@@ -301,5 +301,28 @@ test('Recursos diferencia Cargo y rustc y muestra carga global',async ($,on)=>{
  await ui.press({key:'resources'})
  expect(await ui.find({type:'Text',text:/Cargo 3 · rustc 6/})).toBeDefined()
  expect(await ui.find({type:'Text',text:/98 %/})).toBeDefined()
+ await ui.unmount()
+})
+test('Actualizar relee el progreso, indica si cambió y permite comparar carpeta',async ($,on)=>{
+ let done=3
+ const {clock}=setup(on,undefined,true,undefined,[],()=>({value:{exitCode:0,stderr:'',
+ stdout:JSON.stringify({clock:'16:51:01',main:{done:2,total:5},specs:[
+ {name:'001-prueba',source:'Worktree test',done,total:5,phases:[]}
+ ]})}}),true)
+ await $.session.start(start)
+ await clock.advance(201)
+ const ui=await $.ui.mount(pane)
+ if(!await ui.find({type:'Text',text:/3\/5 marcadas/}))throw Error(String(/3\/5 marcadas/))
+ done=4
+ await ui.press({key:'update'})
+ if(!await ui.find({type:'Text',text:/4\/5 marcadas/}))throw Error(String(/4\/5 marcadas/))
+ await ui.press({key:'specs'})
+ if(!await ui.find({type:'Text',text:/origin\/main · 2\/5/}))throw Error(String(/origin\/main · 2\/5/))
+ await ui.press({key:'update'})
+ if(!await ui.find({type:'Text',text:/Mismas cifras/}))throw Error(String(/Mismas cifras/))
+ await ui.press({key:'task-scope'})
+ if(!await ui.find({type:'Text',text:/1\/2 marcadas/}))throw Error(String(/1\/2 marcadas/))
+ await ui.press({key:'task-scope'})
+ if(!await ui.find({type:'Text',text:/4\/5 marcadas/}))throw Error(String(/4\/5 marcadas/))
  await ui.unmount()
 })

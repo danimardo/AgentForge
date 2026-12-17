@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Panel 2.0.0</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
+  <strong>Panel 2.1.0</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
 </p>
 
 <p align="center">
@@ -13,6 +13,21 @@
 # AgentForge
 
 **¿Terminan antes tres agentes que uno cuando también contamos las revisiones y las correcciones?** AgentForge reúne peticiones, tiempos y controles de calidad para evaluar esa pregunta en proyectos con GitHub Spec Kit. Las conclusiones reutilizables se guardan en una biblioteca de conocimiento versionada.
+
+## ¿La máquina está saturada?
+
+El [observador opcional](MANUAL.md#rendimiento-del-equipo-y-esperas) registra carga global, procesos Rust y esperas de la guardia de Cargo. Abre **Recursos** en el panel o consulta el dashboard en tu equipo para comparar fallos por carga y revisar los tokens registrados. La observación no cambia la concurrencia.
+
+```mermaid
+flowchart LR
+  A[CPU y memoria] --> D[(SQLite local)]
+  B[Historial de Cargo] --> D
+  D --> C[Panel Recursos]
+  D --> E[Dashboard]
+  F[Peticiones observadas] --> E
+```
+
+[Programa de evolución y decisiones](docs/PROGRAMA.md) · [Especificación del piloto](specs/009-recursos/spec.md)
 
 ## El panel de un vistazo
 
@@ -149,7 +164,7 @@ En la carpeta de la aplicación ejecuta `claude`. Si ya tienes sesiones abiertas
 | Análisis de espera, ejecución y compilación por fase | Disponible |
 | Inventario de prompts y biblioteca común con huellas y líneas | Disponible |
 | Demostración sintética y pruebas automatizadas | Disponibles |
-| Panel de Claude Code 2.0.0 | Disponible para pruebas locales |
+| Panel de Claude Code 2.1.0 | Disponible para pruebas locales |
 | Telemetría centralizada y OpenObserve | En diseño |
 | Generador de paquetes, migraciones y optimizador de delegación | Planificados |
 | Manuales de aplicaciones y vídeo incremental | Módulo opcional planificado |

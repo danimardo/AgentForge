@@ -1,0 +1,58 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentForge · Rendimiento</title>
+<style>
+*{box-sizing:border-box}body{background:#091422;color:#edf6ff;font:16px/1.5 system-ui;margin:auto;max-width:1180px;padding:4vw}
+header,.grid{display:flex;flex-wrap:wrap;gap:14px;align-items:center}header{justify-content:space-between}
+article,select,button{background:#14263a;color:inherit;border:1px solid #2a4359;border-radius:12px;padding:14px;font:inherit}
+article{flex:1 1 175px}section{margin-top:24px;padding-top:12px;border-top:1px solid #36506b;overflow:auto}
+h1{margin:0;font-size:clamp(24px,4vw,40px)}h2{font-size:21px;color:#72e5d3;margin:10px 0}b{display:block;font-size:25px}p,small,th{color:#abc1d5}progress{width:100%;accent-color:#65dfce}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:9px;border-bottom:1px solid #243b52;white-space:nowrap}strong,.warn{color:#ffbf78}canvas{width:100%;height:110px;background:#102034;border-radius:10px}button{cursor:pointer}button:hover{border-color:#72e5d3}
+</style>
+<header><div><h2>AGENTFORGE / LOCAL</h2><h1>Rendimiento del equipo</h1></div><div><select aria-label="Periodo" id="hours"><option value="2">Últimas 2 h</option><option value="24">Últimas 24 h</option><option value="168">Últimos 7 días</option></select> <button id="refresh">Actualizar</button></div></header>
+<p id="status" role="status">Conectando…</p><main></main>
+<script>
+const main=document.querySelector('main'),msg=document.querySelector('#status'),hours=document.querySelector('select')
+function el(parent,tag,value,cls){const node=document.createElement(tag);if(cls)node.className=cls;if(value!=null)node.textContent=value;parent.append(node);return node}
+const fmt=v=>v==null?'—':v.toLocaleString('es-ES')
+const duration=s=>Math.floor(s/60)+' min '+s%60+' s'
+function tile(g,title,val,n){const a=el(g,'article');el(a,'small',title);el(a,'b',val);if(n!=null){const bar=el(a,'progress');bar.max=100;bar.value=n;bar.setAttribute('aria-label',title)}}
+function table(g,labels,rows){const t=el(g,'table');for(const [i,row] of [labels,...rows].entries()){const tr=el(t,'tr');for(const v of row)el(tr,i?'td':'th',v)}}
+function paint(d){
+main.replaceChildren()
+const s=d.latest,age=s?Math.round(Date.now()/1000-s.at):null
+msg.textContent='Solo observación · '+(d.sampling?'':'Muestreo detenido · ')+(s?'Última lectura hace '+age+' s':'Esperando la primera muestra')
+msg.className=!d.sampling||age>30?'warn':''
+if(s){
+const g=el(main,'div',null,'grid')
+tile(g,'CPU',s.cpu+' %',s.cpu);tile(g,'RAM',s.ram+' %',s.ram);tile(g,'Disco · lectura + escritura',fmt(s.io)+' MiB/s');tile(g,'Cargo / rustc',s.cargo+' / '+s.rust)
+el(main,'p','CPU en las últimas '+d.series.length+' muestras · 0 a 100 %')
+const c=el(main,'canvas');c.width=1100;c.height=110;const ctx=c.getContext('2d')
+d.series.forEach((v,i)=>{const w=c.width/d.series.length;ctx.fillStyle=v.cpu>=90?'#ffbf78':'#54cbbb';ctx.fillRect(w*i,110-v.cpu,w*.85,v.cpu)})
+el(main,'small','Observador · '+s.own+' % CPU · '+s.mb+' MiB RAM. Las barras tienen intervalos variables.')
+}
+for(const [name,r] of Object.entries(d.projects)){
+const a=el(main,'section');el(a,'h2',name+' · Guardia de Cargo')
+const source=d.sources[name];if(source&&source.status!=='ok')el(a,'strong',source.status+' · histórico local')
+if(source?.rejected)el(a,'strong',source.rejected+' filas descartadas')
+const g=el(a,'div',null,'grid')
+tile(g,'Órdenes con espera',(r.waited||0)+' / '+(r.runs||0))
+tile(g,'Espera acumulada',duration(r.wait||0))
+tile(g,'Espera sin solapamientos',duration(r.waiting_clock||0))
+tile(g,'Verificaciones con error',(r.failed||0)+' / '+(r.verificacion||0))
+el(a,'p','Por inicio de orden. Las esperas pueden empezar antes del periodo. El tiempo en cola puede coincidir con trabajo útil. Fase roja y bucle quedan fuera de la tasa de error.')
+table(a,['CPU media','Verificaciones','Errores'],[['≥ 90 %',r.high||0,r.high_fail||0],['< 90 %',r.other||0,r.other_fail||0],['Sin cobertura suficiente',(r.verificacion||0)-(r.high||0)-(r.other||0),(r.failed||0)-(r.high_fail||0)-(r.other_fail||0)]])
+el(a,'p','Se exigen dos muestras, 10 s de ejecución y 80 % de cobertura. Coincidencia temporal sin atribución causal.')
+el(a,'strong',(r.after_error||0)+' órdenes repetidas tras error · '+(r.later_ok||0)+' con salida posterior correcta')
+el(a,'p','La orden puede estar truncada o haber cambiado el código. Confirma la causa antes de repetir o modificar una prueba.')
+if(Object.keys(r.tokens).length){
+el(a,'h2','Peticiones registradas por Claude Code')
+table(a,['Grupo','Peticiones','Entrada','Salida','Lectura caché','Escritura caché'],Object.entries(r.tokens).map(([k,v])=>[k,v.calls,...['input','output','cache','written'].map(m=>v[m+'_n']===v.calls?fmt(v[m]):'—')]))
+el(a,'p','Por nombre de proyecto y fin de petición. El principal también implementa. La caché no mide tokens desperdiciados.')
+}
+el(a,'h2','Últimas órdenes terminadas')
+table(a,['Inicio local','Spec','Fase','Tipo','Espera','Duración','Salida'],r.recent.map(v=>[new Date(v.at*1000).toLocaleString('es-ES'),v.spec,v.phase,v.family,duration(v.wait),duration(v.duration),v.code]))
+}
+}
+let id=0
+async function update(){const token=++id;try{const data=await (await fetch('/data/'+hours.value)).json();if(token===id)paint(data)}catch{msg.textContent='Sin conexión · los datos visibles pueden estar desactualizados';msg.className='warn'}}
+hours.onchange=update;document.querySelector('button').onclick=update;setInterval(()=>{if(!document.hidden)update()},10000);update()
+</script></html>

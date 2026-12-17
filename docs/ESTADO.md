@@ -1,6 +1,10 @@
 # Estado y decisiones de AgentForge
 
-17 de diciembre de 2026 · Panel local 2.0.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+17 de diciembre de 2026 · Panel local 2.1.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+
+## Piloto de rendimiento
+
+[Programa y decisiones](PROGRAMA.md) · [Tareas de la fase de observación](../specs/009-recursos/tasks.md). Pruebas iniciales de la vista web en Edge, validación del plugin y pruebas Python con datos sintéticos. Queda por contrastar el vínculo entre carga, errores de Playwright y ahorro efectivo. Los datos del piloto permanecen fuera del repositorio. La siguiente sección recoge el estado anterior.
 
 ## Al retomar
 

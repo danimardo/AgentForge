@@ -1,6 +1,6 @@
 # Manual de uso de AgentForge
 
-**Panel 2.0.0 · Piloto de trazabilidad · 17 de diciembre de 2026**
+**Panel 2.1.0 · Piloto de trazabilidad · 17 de diciembre de 2026**
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
@@ -100,7 +100,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 2.0.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 2.1.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -115,7 +115,7 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 2.0.0
+### Cómo utilizar el panel 2.1.0
 
 **Lectura rápida**. Busca la fase pendiente en amarillo y el porcentaje en negrita. La parte tenue de la barra representa las casillas pendientes. El color de acento identifica la pestaña seleccionada, los agentes que trabajan y la actividad actual. El coordinador lleva el color de Claude. El magenta destaca esfuerzos altos (`high`, `xhigh` o `max`).
 
@@ -454,3 +454,34 @@ En la raíz de AgentForge crea un plan con `python -m audit.lab plan RUTA "objet
 ## Entrega 7 · Propuestas supervisadas y reversión
 
 La versión identifica el panel y sus utilidades. Para revisar una recomendación del HTML ejecuta desde la raíz `python -m audit.proposals new RUTA_DATOS_JSON 1 RUTA_PROMPT_MD`. El número empieza en 1. Selecciona un original Markdown de las tres bibliotecas autorizadas. Se prepara un añadido de plantilla y se muestra la diferencia. Revisa si duplica una instrucción existente. Usa `python -m audit.proposals show ID`, `discard ID`, `apply ID` o `revert ID` con el mismo prefijo. Aplicar y revertir exigen confirmación y coincidencia de la versión original. Las versiones completas se guardan en la carpeta privada proposals. Para evaluar, usa `python -m audit.proposals evaluate ID ESTUDIO ENSAYO_ANTES ENSAYO_DESPUÉS` con dos ensayos comparables, uno anterior y otro posterior a la aplicación. Comprueba manualmente qué versión se utilizó. El informe no garantiza causalidad.
+
+## Rendimiento del equipo y esperas
+
+El observador es opcional, funciona independientemente del Mod y no necesita una cuenta de IA. El panel 2.1 sigue funcionando sin él. Abre PowerShell en la carpeta de AgentForge. Comprueba con `python -I -c "import psutil"` que el intérprete ve la dependencia. Si falta, instala `python -m pip install -r requirements-observer.txt` en tu entorno de proyecto.
+
+```powershell
+python -I agentforge.py resources add 'Z:\LexVox'
+python -I agentforge.py resources list
+python -I agentforge.py resources serve
+```
+
+Abre [Rendimiento del equipo](http://127.0.0.1:18743/). Si ya está activo solo tienes que abrir el enlace. Para revisar otro proyecto, repite el alta cambiando la ruta. El nombre final de la carpeta debe ser único. Si falta `.local/arnes/ejecuciones-v2.csv` no habrá historial de Cargo. Las peticiones se vinculan por nombre de carpeta y pueden faltar en worktrees con otro nombre.
+
+En Claude Code ejecuta `/reload-plugins --force` y luego `/agentforge`. Si conservas la versión anterior, vuelve a abrir Claude con el mismo perfil. Pulsa **Recursos** y **Actualizar lectura**. Se lee SQLite al entrar y al pulsar el botón. El dashboard se actualiza cada diez segundos mientras está a la vista.
+
+**Para investigar una espera** elige la ventana de dos horas. Compara los minutos de espera acumulados de todas las órdenes con los minutos en los que al menos una esperaba. Un agente pudo hacer otro trabajo durante ese tiempo. El filtro utiliza la hora de inicio de la ejecución y conserva su espera previa entera. Solo se importan órdenes ya registradas al terminar.
+
+El panel de carga separa CPU, memoria y tráfico de disco en MiB/s. Cargo y rustc son cantidades de procesos globales distintas. Un Cargo puede ejecutar pruebas sin estar compilando. El umbral del 90 % sirve para comparar grupos. El sistema no interviene ni repite pruebas. Una salida distinta de cero requiere diagnóstico. Una repetición con el mismo texto truncado puede corresponder a otro commit.
+
+Para consultar desde otra terminal, actualizar manualmente o detener el observador usa los siguientes comandos según necesites.
+
+```powershell
+python -I agentforge.py resources refresh
+python -I agentforge.py resources report --hours 2
+python -I agentforge.py resources report --start 2026-12-17T10:24 --hours 2
+python -I agentforge.py resources stop
+```
+
+La parada conserva el histórico y no interrumpe agentes. Para reanudar, vuelve a ejecutar `resources serve`. No se instala inicio automático. Para apartar una carpeta de futuras lecturas usa `python -I agentforge.py resources remove 'Z:\LexVox'`. Los datos históricos quedan locales. No reutilices el mismo nombre para otra carpeta.
+
+**Privacidad y límites.** El dashboard escucha únicamente en 127.0.0.1, sin autenticación entre usuarios locales. No lo compartas mediante un proxy. Los registros y rutas se guardan en `%LOCALAPPDATA%\AgentForge\resources.sqlite`. No se guardan las órdenes completas. La huella de la orden no constituye anonimización. El observador comprueba cada 30 segundos un límite preventivo de 128 MiB para los archivos de esta base y se detiene sin borrar históricos. No realices importaciones manuales masivas. La monitorización ordinaria no solicita inferencias de IA.

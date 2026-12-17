@@ -187,6 +187,14 @@ function span(seconds) {
   const m=Math.max(0,Math.ceil(seconds/60))
   return m>=1440?Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h':m>=60?Math.floor(m/60)+'h '+m%60+'m':m+'m'
 }
+let machine=null, reading=false
+async function resources($){
+  if(reading)return
+  reading=true
+  try {machine=await backend($,'resources')} catch {machine=null}
+  finally {reading=false}
+  redraw($)
+}
 let cards=null
 async function loadCards($){
   const token=epoch
@@ -195,7 +203,7 @@ async function loadCards($){
     if(token===epoch)cards=data
   } catch {if(token===epoch)cards=null}
 }
-const titles={knowledge:'Conocimiento',stats:'Estadísticas',quotas:'Cuotas',home:'General',agents:'Agentes',specs:'Tareas',tests:'Tests',sessions:'Sesiones',
+const titles={resources:'Recursos',knowledge:'Conocimiento',stats:'Estadísticas',quotas:'Cuotas',home:'General',agents:'Agentes',specs:'Tareas',tests:'Tests',sessions:'Sesiones',
   usage:'Eficiencia',live:'Actividad',alerts:'Alertas',config:'Ajustes',more:'Más'}
 const statuses={running:'trabajando',pending:'pendiente',idle:'en pausa',waiting:'esperando',
   paused:'pausado',completed:'terminado',failed:'error',killed:'detenido',busy:'trabajando'}
@@ -401,6 +409,7 @@ function draw($,e) {
   const save=()=>$.store.set('view:'+projectKey,prefs)
   const go=async key=>{
     tab=key;detail='';confirmUntil=0
+    if(key==='resources') await resources($)
     if(key==='knowledge') await loadCards($)
     if(key==='stats') await loadStats($)
     if(key==='quotas') fetchQuota($,'cache')
@@ -411,7 +420,7 @@ function draw($,e) {
     alerts:checks.filter(c=>c.state==='error').length+Number(!!alertText())+Number(context>=[80,90,95,101][prefs.threshold||0])}
   const label=k=>titles[k]+(counters[k]?' '+counters[k]:'')
 const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',live:'magenta',
-    sessions:'planMode',usage:'autoAccept',quotas:'warning',stats:'merged',alerts:'error',knowledge:'remember',config:'text'}
+    sessions:'planMode',usage:'autoAccept',quotas:'warning',stats:'merged',alerts:'error',resources:'cyan',knowledge:'remember',config:'text'}
   const standard=Object.keys(colors).filter(k=>titles[k])
   const order=[...new Set([...(prefs.orderTabs||['home',prefs.pin]),...standard])].filter(k=>standard.includes(k))
   const visibleTabs=order.filter(k=>k===tab||k==='config'||!prefs.hidden?.includes(k))
@@ -746,6 +755,18 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
       note('Porcentaje del total observado para la métrica elegida. Las duraciones pueden solaparse.')
     }
 
+  } else if(tab==='resources'){
+    out.push(section('Equipo · todos los proyectos'),button('read-machine','Actualizar lectura',()=>resources($),accent))
+    if(machine){
+      const age=Math.max(0,now/1000-machine.at)
+      out.push(line((age>30?'Antigua · ':'Hace ')+span(age),age>30?attention:accent),
+        bar(machine.cpu,'resource','CPU'),bar(machine.ram,'resource','RAM'),
+        line('Disco · '+(machine.io??'—')+' MiB/s'),
+        line('Cargo '+machine.cargo+' · rustc '+machine.rust,accent),
+        section('Observador'),line(machine.mb+' MiB · CPU '+machine.own+' %'))
+      if(age<=30&&machine.cpu>=90) note('Carga alta. Comprueba los controles en curso antes de iniciar otro trabajo pesado.')
+    }else note('Sin muestras. Inicia el observador desde AgentForge.')
+    out.push(line('http://127.0.0.1:18743',accent))
   } else if(tab==='knowledge'){
     out.push(section('Índice local'),button('read-cards','Actualizar fichas',()=>loadCards($),accent))
     note('Coincidencia por nombre de carpeta. Solo se muestran identificadores, estado y número de referencias.')
@@ -853,6 +874,7 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     sessions:'Compartir es opcional. Otras configuraciones de Claude pueden utilizar almacenes diferentes.',
     alerts:'El contador reúne errores recientes, avisos de contexto y solicitudes de intervención.',
     config:'Guardar copia la apariencia al ámbito elegido. Aplicar la recupera en este proyecto. La privacidad se configura por separado.',
+    resources:'Actualiza bajo demanda. Los procesos de Cargo incluyen pruebas. El tráfico de disco no mide saturación.',
     knowledge:'Esta vista consulta el índice de AgentForge. Las fichas se revisan fuera del panel.'
   }
   if(tab==='config')out.push(cycle('helpMode',['Automática','Abierta','Plegada'],'Ayuda',()=>{for(const k of Object.keys(tips))delete prefs['hint-'+k]}))
@@ -879,9 +901,10 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 2.0.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 2.1.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
+            if(tab==='resources') await resources($)
             if(tab==='knowledge') await loadCards($)
             if(tab==='stats') await loadStats($)
             if(tab==='quotas') fetchQuota($,'cache')
@@ -932,7 +955,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 2.0.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 2.1.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

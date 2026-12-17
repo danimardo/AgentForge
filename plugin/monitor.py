@@ -408,11 +408,26 @@ def memory(project):
         db.close()
 
 
+def resources():
+    path = folder()/"resources.sqlite"
+    if not path.is_file():
+        return None
+    db = sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True, timeout=.25)
+    db.row_factory = sqlite3.Row
+    try:
+        row = db.execute("SELECT * FROM samples ORDER BY at DESC LIMIT 1").fetchone()
+        return dict(row) if row else None
+    finally:
+        db.close()
+
+
 def main():
     sys.stdin.reconfigure(encoding="utf-8")
     db = connect()
     mode = sys.argv[1]
-    if mode == "memory":
+    if mode == "resources":
+        print(json.dumps(resources()))
+    elif mode == "memory":
         print(json.dumps(memory(json.load(sys.stdin)["project"])))
     elif mode == "limits":
         limits = {**LIMITS, **get(db, "limits", {})}

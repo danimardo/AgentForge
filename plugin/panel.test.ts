@@ -292,3 +292,14 @@ test('Navegación estrecha y lectura de estadísticas sin porcentaje inventado',
  expect(await ui.find({key:'more'})).toBeUndefined()
  await ui.unmount()
 })
+test('Recursos diferencia Cargo y rustc y muestra carga global',async ($,on)=>{
+ const {clock}=setup(on,undefined,true,undefined,[],()=>({value:{exitCode:0,stderr:'',
+ stdout:JSON.stringify({at:0,cpu:98,ram:55,cargo:3,rust:6,io:null,mb:24,own:0})}}))
+ await $.session.start(start)
+ await clock.advance(201)
+ const ui=await $.ui.mount(pane)
+ await ui.press({key:'resources'})
+ expect(await ui.find({type:'Text',text:/Cargo 3 · rustc 6/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/98 %/})).toBeDefined()
+ await ui.unmount()
+})

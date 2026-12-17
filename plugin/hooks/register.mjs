@@ -761,6 +761,23 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
       const val=prefs[key]??def
       out.push(button('pref-'+key,(val?'[x] ':'[ ] ')+title,async()=>{prefs[key]=!val;await save()}))
     }
+    const slot='appearance:'+(['global',projectKey,profile?'profile:'+profile:projectKey][prefs.scope||0])
+    const visual=['theme','colors','icons','bold','rules','singleRow','orderTabs','hidden','blocks','pin','compact','helpMode']
+    const capture=()=>Object.fromEntries(visual.filter(k=>prefs[k]!=null).map(k=>[k,prefs[k]]))
+    const apply=async view=>{
+      if(!view){warning='Sin diseño guardado';return}
+      await $.store.set('undo:'+projectKey,capture())
+      for(const k of visual) if(view[k]!=null)prefs[k]=view[k];else delete prefs[k]
+      if(warning==='Sin diseño guardado')warning=''
+      await save()
+    }
+    out.push(section('Diseños locales'),cycle('scope',profile?['General','Proyecto','Cuenta']:['General','Proyecto'],'Guardar o leer en'),
+      button('save-view','Guardar diseño',()=>$.store.set(slot,capture()),accent),
+      button('apply-view','Aplicar guardado',async()=>apply(await $.store.get(slot)),accent),
+      button('default-view','Restaurar diseño inicial',()=>apply({})),
+      button('undo-view','Deshacer restauración o carga',async()=>apply(await $.store.get('undo:'+projectKey))),
+      section('Diagnóstico'),line(width+' columnas · '+specs.length+' carpetas'),line('CCAM · '+(profile||'sin identificar')),
+      line('Datos de agentes · '+(knownAgents?'disponibles':'sin confirmar')))
     out.push(section('Apariencia'),cycle('theme',themes,'Tema'))
     for(const [key,title,def] of [['colors','Color',true],['bold','Negritas',true],['icons','Iconos',true],['rules','Separadores',true],['singleRow','Menú compacto',false]]){
       const on=prefs[key]??def
@@ -817,7 +834,7 @@ export function register(on) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
           enabled=auto || pref===true
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 1.6.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 1.7.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             schedule($)
@@ -867,7 +884,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 1.6.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 1.7.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

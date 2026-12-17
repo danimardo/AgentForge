@@ -1,0 +1,44 @@
+{
+  "cpu": 66,
+  "ram": 55,
+  "age": 4,
+  "emergency": false,
+  "jobs": [
+    {
+      "id": "T0",
+      "kind": "rust",
+      "priority": 1,
+      "wait": 0,
+      "state": "running",
+      "requires": []
+    },
+    {
+      "id": "T1",
+      "kind": "e2e",
+      "priority": 1,
+      "wait": 60,
+      "state": "queued",
+      "requires": []
+    },
+    {
+      "id": "T2",
+      "kind": "review",
+      "priority": 1,
+      "wait": 120,
+      "state": "queued",
+      "requires": []
+    },
+    {
+      "id": "T3",
+      "kind": "full",
+      "priority": 1,
+      "wait": 180,
+      "state": "queued",
+      "requires": [
+        "T0",
+        "T1",
+        "T2"
+      ]
+    }
+  ]
+}

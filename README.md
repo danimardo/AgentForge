@@ -27,7 +27,7 @@ flowchart LR
   F[Peticiones observadas] --> E
 ```
 
-[Programa de evolución y decisiones](docs/PROGRAMA.md) · [Especificación del piloto](specs/009-recursos/spec.md)
+[Simulador y manuales por escenas](docs/ENSAYOS.md) · [Programa de evolución y decisiones](docs/PROGRAMA.md) · [Especificación del piloto](specs/009-recursos/spec.md)
 
 ## El panel de un vistazo
 

@@ -1,0 +1,42 @@
+{
+  "study_seconds": 15,
+  "study_input_output": 20,
+  "runs": [
+    {
+      "work": "W1",
+      "revision": "demo",
+      "machine": "M1",
+      "cache": "warm",
+      "checks": "suite-1",
+      "provider": "demo",
+      "model": "M",
+      "block": 1,
+      "accepted": true,
+      "defects": 0,
+      "input": 100,
+      "output": 50,
+      "read": 20,
+      "write": 30,
+      "variant": "A",
+      "seconds": 200
+    },
+    {
+      "work": "W1",
+      "revision": "demo",
+      "machine": "M1",
+      "cache": "warm",
+      "checks": "suite-1",
+      "provider": "demo",
+      "model": "M",
+      "block": 1,
+      "accepted": true,
+      "defects": 0,
+      "input": 120,
+      "output": 50,
+      "read": 20,
+      "write": 30,
+      "variant": "B",
+      "seconds": 180
+    }
+  ]
+}

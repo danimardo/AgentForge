@@ -485,3 +485,13 @@ python -I agentforge.py resources stop
 La parada conserva el histórico y no interrumpe agentes. Para reanudar, vuelve a ejecutar `resources serve`. No se instala inicio automático. Para apartar una carpeta de futuras lecturas usa `python -I agentforge.py resources remove 'Z:\LexVox'`. Los datos históricos quedan locales. No reutilices el mismo nombre para otra carpeta.
 
 **Privacidad y límites.** El dashboard escucha únicamente en 127.0.0.1, sin autenticación entre usuarios locales. No lo compartas mediante un proxy. Los registros y rutas se guardan en `%LOCALAPPDATA%\AgentForge\resources.sqlite`. No se guardan las órdenes completas. La huella de la orden no constituye anonimización. El observador comprueba cada 30 segundos un límite preventivo de 128 MiB para los archivos de esta base y se detiene sin borrar históricos. No realices importaciones manuales masivas. La monitorización ordinaria no solicita inferencias de IA.
+
+## Herramientas opcionales de la línea 3
+
+Desde la raíz del repositorio puedes ejecutar `pwsh -STA -File .\tools\AgentForge-Tray.ps1`. El icono indica si responde el servicio, muestra la dirección local y permite detener la observación. Salir del icono mantiene el servicio existente. El inicio del observador sigue siendo explícito.
+
+Consulta los [ensayos reproducibles](docs/ENSAYOS.md) para simular una cola, comparar estrategias por pares e identificar escenas afectadas por un cambio. Todos los ejemplos son ficticios.
+
+Con GitHub CLI configurada, `python -m audit.releases spec-kit playwright tauri` consulta la última publicación estable marcada por cada repositorio. Usa `--ack` para recordar esas etiquetas como vistas tras revisarlas. La comparación es con la etiqueta reconocida localmente. En repositorios de varios paquetes hay que verificar el componente afectado. No se actualizan herramientas ni se programa una tarea periódica.
+
+Los anexos de observación para [Tauri](integrations/plantillas/Tauri-rendimiento.md), [SvelteKit](integrations/plantillas/SvelteKit-rendimiento.md) y [Wails](integrations/plantillas/Wails-rendimiento.md) son propuestas para revisar antes de incorporarlas al flujo del proyecto. Sustituye el marcador de ruta por la carpeta de AgentForge. Las plantillas originales siguen intactas.

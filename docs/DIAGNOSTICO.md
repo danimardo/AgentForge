@@ -34,6 +34,16 @@ El instalador reconoce la guardia que delega en guardia-cargo.ps1 con PwArgs. Gu
 
 Se usa PW_TEST_REPORTER, un mecanismo interno comprobado en Playwright 1.65.2. Revalida al cambiar de versión. Las órdenes directas, --list, una variable PW_TEST_REPORTER ya definida o AGENTFORGE_PW_OFF=1 omiten el registro auxiliar. Mantén disponible la carpeta de AgentForge. Antes de extenderlo a otro proyecto compara duraciones de órdenes equivalentes con y sin instrumentación. Los intentos se identifican por huella y no revelan nombres de pruebas.
 
+## Avisos de selección
+
+Al comenzar la batería, el reporter compara los nombres base con los filtros de archivo simples. Si al menos un nombre coincide directamente, señala también los casos seleccionados en otros nombres. Sin filtros, con rutas complejas o sin coincidencia directa puede no haber aviso. El sistema no interpreta la intención del agente. Una coincidencia parcial intencionada también puede disparar el aviso.
+
+El panel de rendimiento muestra el número de ejecuciones afectadas y la suma de duraciones de intentos finalizados fuera de nombres directos, incluidos reintentos. Los casos paralelos pueden solaparse. Las dependencias pueden ser imprescindibles. La cifra no mide tiempo recuperable. La ficha privada diaria conserva esta señal incluso si las órdenes tuvieron éxito. El panel se actualiza al siguiente corte. Para proyectos nuevos añade esta instrucción al encargo de verificación.
+
+### Instrucción para el agente de verificación
+
+En pruebas dirigidas de Playwright usa la guardia del proyecto. Identifica los archivos previstos, prefiere nombres completos y conserva las dependencias obligatorias. Si AgentForge avisa de casos adicionales, deja terminar la ejecución. Antes de repetirla compara la selección con --list en la guardia y comprueba proyectos, dependencias y filtros. Indica en la entrega qué casos adicionales son necesarios, cuáles requieren revisión y qué ajuste propones. No elimines pruebas, cambies reintentos ni sustituyas verificaciones completas por parciales. Si no hay evidencia suficiente, deja la decisión pendiente.
+
 ## Interpretar errores
 
 Una orden con salida no nula puede incluir miles de pruebas. Los grupos de CPU muestran cuántas órdenes fallaron entre las que tienen cobertura. Se exige duración mínima de 10 segundos, dos lecturas y cobertura mínima del 80 %. Se tolera hasta un segundo de retraso en el periodo nominal de diez segundos. No se cuenta tiempo solapado dos veces. Una media inferior al 90 % puede ocultar un pico.

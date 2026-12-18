@@ -511,7 +511,7 @@ La versión identifica el panel y sus utilidades. Para revisar una recomendació
 
 Con `agentforge resources serve` activo, abre [Rendimiento del equipo](http://127.0.0.1:18743/) y elige el periodo dentro de cada proyecto. Prueba 30 minutos para investigar un fallo reciente y 7 días para comparar con la semana anterior. Si la página ya estaba abierta, recárgala.
 
-Para proyectos con guardia local compatible hay un [piloto reversible de Playwright](docs/DIAGNOSTICO.md#piloto-reversible-con-guardia-local). Se activa por proyecto.
+Para proyectos con guardia local compatible hay un [piloto reversible de Playwright](docs/DIAGNOSTICO.md#piloto-reversible-con-guardia-local). Se activa por proyecto. Los [avisos de selección](docs/DIAGNOSTICO.md#avisos-de-selección) incluyen una instrucción reutilizable para los agentes.
 
 Consulta [cómo leer los resultados, pausar el análisis y activar el registro opcional de intentos](docs/DIAGNOSTICO.md). Una orden fallida puede contener muchas pruebas. Las observaciones diarias quedan en el equipo y requieren revisión antes de cambiar el arnés.
 

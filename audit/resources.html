@@ -56,6 +56,10 @@ if(r.diagnostics){
    }
    if(report.tests?.attempts){
      const t=report.tests
+     if(t.review_attempts){
+       el(box,'strong','⚠ Revisar filtros · '+t.review_runs+' ejecuciones · '+t.review_attempts+' intentos adicionales')
+       el(box,'p',(t.review_ms/1000).toLocaleString('es-ES')+' s acumulados en casos fuera de los nombres directos. Pueden ser dependencias o pruebas paralelas. Comprueba --list con nombres completos antes de ajustar filtros.')
+     }
      el(box,'p','Reporter Playwright · '+t.attempts+' intentos · '+(t.unexpected||0)+' resultados inesperados · '+(t.recovered||0)+' recuperaciones dentro de la misma ejecución · '+(t.timeout||0)+' tiempos agotados')
    }
    for(const [cause,n] of Object.entries(report.contexts||{}))el(box,'strong','Playwright · '+cause+' · '+n+' contextos asociados por hora')

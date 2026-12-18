@@ -16,7 +16,13 @@ class AgentForge {
   onBegin(config,suite){
     this.initial=revision()
     this.id=randomUUID()
-    this.total=suite.allTests().length
+    const tests=suite.allTests()
+    this.total=tests.length
+    this.review=new Set()
+    try{
+      this.review=require('./selection.cjs')(process.argv,tests)
+      if(this.review.size)console.warn('AgentForge · '+this.review.size+' de '+this.total+' casos fuera de los nombres directos. Pueden ser dependencias. Revisar con --list y nombres completos. Se mantiene la selección.')
+    }catch{}
     this.entries=[]
   }
   onTestEnd(test,result){
@@ -31,7 +37,7 @@ class AgentForge {
     if(!this.initial || !this.entries.length)return
     const after=revision()
     const payload={id:this.id,total:this.total,revision:this.initial.rev,
-      clean:this.initial.clean&&after.clean&&this.initial.rev===after.rev,entries:this.entries}
+      review:[...this.review].map(digest),clean:this.initial.clean&&after.clean&&this.initial.rev===after.rev,entries:this.entries}
     const file=path.resolve(__dirname,'..','..','agentforge.py')
     const r=spawnSync(process.env.AGENTFORGE_PYTHON||'python',['-I',file,'resources','attempts'],
       {input:JSON.stringify(payload),timeout:8000,windowsHide:true})

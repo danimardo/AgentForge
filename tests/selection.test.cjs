@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict')
+const inspect=require('../integrations/playwright/selection.cjs')
+const tests=['jobs.spec.ts','jobs-latency.spec.ts','setup.ts'].map((file,id)=>({id,location:{file}}))
+const review=(args,items=tests)=>[...inspect(['node','cli','test','--workers=2',...args],items)]
+assert.deepEqual(review([]),[])
+assert.deepEqual(review(['--grep','jobs']),[])
+assert.deepEqual(review(['jobs']),[1,2])
+assert.deepEqual(review(['jobs.spec.ts'],tests.slice(0,1)),[])
+assert.deepEqual(review(['jobs','jobs-latency']),[2])
+assert.deepEqual(review(['unknown']),[])
+assert.deepEqual(review(['jobs.*']),[])

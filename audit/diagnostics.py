@@ -109,7 +109,8 @@ def observation(label,data):
     """At most one private observation per project and local date."""
     from audit import knowledge as k
     family=data['families'].get('playwright')
-    if not family or not family.get('failed'):
+    selection=data.get('tests',{}).get('review_attempts',0)
+    if not selection and not (family and family.get('failed')):
         return
     day=datetime.fromtimestamp(data['end']).strftime('%Y%m%d')
     key=k.signature(label)[:12]
@@ -120,10 +121,14 @@ def observation(label,data):
     db=k.database()
     try:
         if not path.exists():
+            family=family or dict(failed=0,runs=0,unknown=0)
             counts=f"{family['failed']} de {family['runs']} órdenes de Playwright con error"
             body=(f"Últimas 24 h hasta {datetime.fromtimestamp(data['end']):%d/%m/%Y %H:%M}. {counts}. "
                   f"{family.get('other_fail',0)} errores con CPU media inferior al 90 %. "
                   f"{family['unknown']} órdenes sin cobertura suficiente. Revisar causas por prueba, sin asumir saturación.")
+            if selection:
+                seconds=data['tests']['review_ms']/1000
+                body+=f" {selection} intentos fuera de nombres directos suman {seconds:.2f} s de casos. Revisar dependencias con --list antes de afinar filtros. No implica ahorro."
             with db:
                 cut=k.archive(db,'diagnostics/pw',dict(project=label,**data))
             card=dict(id=name,project=label,state='observación',tags=['playwright','rendimiento'],

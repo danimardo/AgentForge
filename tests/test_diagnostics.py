@@ -83,6 +83,11 @@ class Diagnostics(unittest.TestCase):
                 attempts.ingest(self.db,payload)
         summary=attempts.summary(self.db,'demo',self.start,self.start+1)
         self.assertEqual(summary,dict(attempts=2,unexpected=1,assertion=1,recovered=1,clean_recovery=1))
+        info['events']=True
+        with patch.object(attempts,'entry',return_value=info):
+            attempts.ingest(self.db,dict(payload,review=['f'*64]))
+        stats=attempts.summary(self.db,'demo',self.start,self.start+1)
+        self.assertEqual((stats['review_runs'],stats['review_attempts'],stats['review_ms']),(1,2,800))
         self.assertFalse(attempts.summary(self.db,'other',self.start,self.start+1))
 
     def test_missing_coverage(self):

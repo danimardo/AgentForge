@@ -10,6 +10,7 @@ def setup(db):
         project TEXT, run TEXT, target TEXT, retry INTEGER, status TEXT, expected TEXT,
         at INTEGER, duration_ms INTEGER, category TEXT, revision TEXT, clean INTEGER, selected INTEGER,
         PRIMARY KEY(project,run,target,retry))""")
+    db.execute('CREATE TABLE IF NOT EXISTS selection_review(project TEXT, run TEXT, target TEXT, PRIMARY KEY(project,run,target))')
     db.execute('CREATE INDEX IF NOT EXISTS attempts_time ON attempts(project,at)')
 
 
@@ -36,7 +37,10 @@ def ingest(db,payload):
             raise ValueError('Intento inválido')
         records.append((info['label'],payload['id'],target,retry,status,expected,
                         at//1000,duration,category,rev,int(bool(rev) and payload['clean'] is True),selected))
+    review=set(payload.get('review',[]))
     with db:
+        db.executemany('INSERT OR IGNORE INTO selection_review VALUES(?,?,?)',
+                       (r[:3] for r in records if r[2] in review))
         db.executemany('INSERT OR IGNORE INTO attempts VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',records)
 
 
@@ -59,4 +63,10 @@ def summary(db,label,start,end):
             if clean:
                 result['clean_recovery']+=1
             failed.discard((run,target))
+    runs,cases,ms=db.execute('''SELECT count(distinct run),count(*),sum(duration_ms)
+        FROM attempts JOIN selection_review USING(project,run,target)
+        WHERE project=? AND at>=? AND at<? AND status NOT IN ('skipped','interrupted')''',
+        (label,start,end)).fetchone()
+    if cases:
+        result.update(review_runs=runs,review_attempts=cases,review_ms=ms)
     return dict(result)

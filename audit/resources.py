@@ -27,12 +27,9 @@ def connect():
 
 
 def register(db, root):
-    root = Path(root).resolve(strict=True)
-    if not root.is_dir() or not root.name:
-        raise ValueError("Carpeta de proyecto inválida")
-    with db:
-        db.execute("INSERT INTO projects VALUES(?,?) ON CONFLICT(root) DO NOTHING",
-                   (str(root), root.name))
+    from plugin.projects import schema, entry
+    schema(db)
+    return entry(db, root, 'init')
 
 
 def digest(text):

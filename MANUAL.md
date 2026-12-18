@@ -1,8 +1,44 @@
 # Manual de uso de AgentForge
 
-**Panel 2.2.0 · Piloto de trazabilidad · 17 de diciembre de 2026**
+**Panel 2.3.0 · Piloto de trazabilidad · 18 de diciembre de 2026**
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
+
+## Varios proyectos en el mismo ordenador
+
+En este equipo ya está disponible `agentforge` en la carpeta de usuario `.local\bin`. Para instalarlo en otro equipo con Python 3.11 o superior, ejecuta `.\tools\Install-AgentForgeCli.ps1` desde la raíz de AgentForge. Reutiliza una carpeta de PATH si ya existe y no sobrescribe lanzadores distintos. Como alternativa usa `python -I "F:\Apps\AgentForge\agentforge.py"` seguido de los mismos argumentos.
+
+### Dar de alta un proyecto
+
+Abre una terminal en una carpeta del proyecto. El primer comando solo inspecciona, el segundo confirma el alta y el tercero enumera lo registrado.
+
+```powershell
+agentforge projects inspect
+agentforge init
+agentforge projects list
+```
+
+El registro se guarda en la base de recursos de tu usuario. La detección comprueba marcadores de tecnologías y arneses sin ejecutar scripts del proyecto. Los worktrees enlazados de Git comparten la identidad de su raíz principal. Dos raíces del mismo nombre reciben etiquetas distintas. Un clon independiente cuenta como otra raíz. Si mueves una carpeta, retírala antes de moverla. No se reasigna el histórico previo por coincidencias dudosas de nombres.
+
+En Claude Code abre `/agentforge` y entra en **Recursos**. Si es candidato, pulsa **Registrar este proyecto**. En proyectos con Spec Kit o ya registrados el panel puede abrirse automáticamente. Si lo desactivaste para esa carpeta, usa `/agentforge on`. En Codex usa la CLI desde la terminal del proyecto. El alta no instala hooks en Codex ni activa la captura de peticiones de otros proveedores.
+
+### Descubrir, pausar o retirar
+
+```powershell
+agentforge projects scan "D:\MisProyectos" --depth 2
+agentforge init "D:\MisProyectos\MiApp"
+agentforge projects config "D:\MisProyectos\MiApp" --events off
+agentforge projects config "D:\MisProyectos\MiApp" --events on
+agentforge projects remove "D:\MisProyectos\MiApp"
+agentforge projects exclude "D:\MisProyectos\MiApp"
+agentforge projects enable "D:\MisProyectos\MiApp"
+```
+
+**Exploración**. Sustituye la ruta de ejemplo por el directorio que autorizas. La búsqueda se hace bajo demanda, hasta cuatro niveles, y se detiene al encontrar un proyecto. Ignora directorios ocultos, enlaces y carpetas habituales de dependencias. No hay vigilancia continua del disco. El alta es explícita.
+
+**Privacidad**. La opción `--events off` desactiva la persistencia de nuevos lotes de eventos de Claude para esa raíz en el complemento 2.3. La importación de CSV y el muestreo global del equipo son independientes. Retirar quita el proyecto del dashboard y conserva su historial. Excluir también oculta el proyecto de las búsquedas y evita la apertura automática en sesiones nuevas hasta que se use `enable`. En sesiones abiertas usa `/agentforge off` para cerrar el panel y recarga el complemento tras actualizarlo. Las preferencias de presentación siguen siendo propias de cada carpeta.
+
+**Cobertura**. Abre [el dashboard local](http://127.0.0.1:18743/) con el observador en marcha. Hay un único muestreo del ordenador. Las órdenes por proyecto necesitan un registro compatible. Si falta, el dashboard lo indica y conserva los datos de peticiones disponibles. Registrar un proyecto no instala la guardia ni coordina sus compilaciones con las de otras aplicaciones.
 
 ## Qué es el panel lateral
 
@@ -100,7 +136,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 2.2.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 2.3.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -115,7 +151,7 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 2.2.0
+### Cómo utilizar el panel 2.3.0
 
 **Lectura rápida**. Busca la fase pendiente en amarillo y el porcentaje en negrita. La parte tenue de la barra representa las casillas pendientes. El color de acento identifica la pestaña seleccionada, los agentes que trabajan y la actividad actual. El coordinador lleva el color de Claude. El magenta destaca esfuerzos altos (`high`, `xhigh` o `max`).
 
@@ -473,7 +509,7 @@ python -I agentforge.py resources list
 python -I agentforge.py resources serve
 ```
 
-Abre [Rendimiento del equipo](http://127.0.0.1:18743/). Si ya está activo solo tienes que abrir el enlace. Para revisar otro proyecto, repite el alta cambiando la ruta. El nombre final de la carpeta debe ser único. Si falta `.local/arnes/ejecuciones-v2.csv` no habrá historial de Cargo. Las peticiones se vinculan por nombre de carpeta y pueden faltar en worktrees con otro nombre.
+Abre [Rendimiento del equipo](http://127.0.0.1:18743/). Si ya está activo solo tienes que abrir el enlace. Para revisar otro proyecto, repite el alta cambiando la ruta. Se distinguen carpetas homónimas mediante etiquetas. Si falta `.local/arnes/ejecuciones-v2.csv` no habrá historial de Cargo. Las nuevas peticiones observadas por el complemento 2.3 en Claude Code se agrupan por la raíz registrada. Los datos antiguos conservan su etiqueta.
 
 En Claude Code ejecuta `/reload-plugins --force` y luego `/agentforge`. Si conservas la versión anterior, vuelve a abrir Claude con el mismo perfil. Pulsa **Recursos** y **Actualizar lectura**. Se lee SQLite al entrar y al pulsar el botón. El dashboard se actualiza cada diez segundos mientras está a la vista.
 

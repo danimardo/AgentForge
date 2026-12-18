@@ -326,3 +326,24 @@ test('Actualizar relee el progreso, indica si cambió y permite comparar carpeta
  if(!await ui.find({type:'Text',text:/4\/5 marcadas/}))throw Error(String(/4\/5 marcadas/))
  await ui.unmount()
 })
+test('Un proyecto candidato requiere pulsar Registrar y uno excluido no abre',async ($,on)=>{
+ let state='candidate'
+ const {clock,opened}=setup(on,undefined,true,undefined,[],($,e)=>{
+  if(e.argv.includes('projects.py')){
+    if(e.argv.at(-1)==='init')state='active'
+    return {value:{exitCode:0,stderr:'',stdout:JSON.stringify({state,label:'demo',tech:['Tauri'],harness:[],events:true})}}
+  }
+  return {value:{exitCode:0,stderr:'',stdout:'null'}}
+ })
+ await $.session.start(start)
+ await clock.advance(201)
+ const ui=await $.ui.mount(pane)
+ await ui.press({key:'resources'})
+ expect(state).toBe('candidate')
+ await ui.press({key:'register-project'})
+ expect(state).toBe('active')
+ await ui.unmount()
+ state='excluded'
+ await $.session.start(start)
+ expect(opened.length).toBe(1)
+})

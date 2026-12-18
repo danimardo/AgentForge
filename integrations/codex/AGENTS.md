@@ -1,5 +1,7 @@
 # Consulta opcional de AgentForge
 
+Si AgentForge está disponible, utiliza `agentforge projects inspect` desde la carpeta de trabajo para conocer la raíz y el estado. Ofrece el alta si es candidata. Respeta las exclusiones y conserva los mecanismos de verificación del proyecto.
+
 En asesoramiento consulta solo las reglas que afecten a la tarea. Adapta ruta, términos, proyecto y tecnología. Conserva los controles propios del proyecto. Si la herramienta falta, continúa sin depender de ella.
 
 ```powershell

@@ -440,7 +440,24 @@ def main():
                 put(db, "limits", limits)
         print(json.dumps(limits))
     elif mode == "events":
-        save_events(db, json.load(sys.stdin)["events"])
+        payload=json.load(sys.stdin)
+        events=payload["events"]
+        if payload.get("root"):
+            sys.path.insert(0,str(Path(__file__).resolve().parent))
+            from projects import entry, schema
+            registry=sqlite3.connect(folder()/"resources.sqlite",timeout=3)
+            try:
+                schema(registry)
+                project=entry(registry,payload["root"])
+                if not project["events"]:
+                    events=[]
+                else:
+                    for event in events:
+                        event["project"]=project["label"]
+            finally:
+                registry.close()
+        if events:
+            save_events(db,events)
         print("{}")
     elif mode in ("stats", "report"):
         opts = {} if len(sys.argv)>2 else json.load(sys.stdin)

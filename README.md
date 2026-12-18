@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Panel 2.2.0</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
+  <strong>Panel 2.3.0</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
 </p>
 
 <p align="center">
@@ -13,6 +13,10 @@
 # AgentForge
 
 **¿Terminan antes tres agentes que uno cuando también contamos las revisiones y las correcciones?** AgentForge reúne peticiones, tiempos y controles de calidad para evaluar esa pregunta en proyectos con GitHub Spec Kit. Las conclusiones reutilizables se guardan en una biblioteca de conocimiento versionada.
+
+## Un registro para varios proyectos
+
+Desde la raíz de AgentForge ejecuta `.\tools\Install-AgentForgeCli.ps1` una vez en Windows. En cada proyecto usa `agentforge init` o pulsa **Registrar este proyecto** en Recursos. Revisa las raíces con `agentforge projects list`. Los worktrees enlazados comparten el registro. [Explorar carpetas, configurar eventos y revertir el alta](MANUAL.md#varios-proyectos-en-el-mismo-ordenador).
 
 ## ¿La máquina está saturada?
 
@@ -166,7 +170,7 @@ En la carpeta de la aplicación ejecuta `claude`. Si ya tienes sesiones abiertas
 | Análisis de espera, ejecución y compilación por fase | Disponible |
 | Inventario de prompts y biblioteca común con huellas y líneas | Disponible |
 | Demostración sintética y pruebas automatizadas | Disponibles |
-| Panel de Claude Code 2.2.0 | Disponible para pruebas locales |
+| Panel de Claude Code 2.3.0 | Disponible para pruebas locales |
 | Telemetría centralizada y OpenObserve | En diseño |
 | Generador de paquetes, migraciones y optimizador de delegación | Planificados |
 | Manuales de aplicaciones y vídeo incremental | Módulo opcional planificado |

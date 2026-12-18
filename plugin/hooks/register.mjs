@@ -10,6 +10,19 @@ const options = [
 ]
 const optionHint = '[' + options.map(([name])=>name).join(' | ') + ']'
 
+let projectInfo=null
+async function inspectProject($,action='inspect'){
+  const token=epoch
+  try {
+    const r=await $.process.run(['python','-I','-S','projects.py',action],{
+      cwd:$.plugin.root,stdin:JSON.stringify({root}),timeoutMs:8000})
+    if(r.exitCode||r.isStdoutTruncated)throw Error('catalog')
+    const info=JSON.parse(r.stdout)
+    if(token===epoch&&Array.isArray(info.tech)&&Array.isArray(info.harness)) projectInfo=info
+  } catch {
+    if(action==='init')warning='No se pudo registrar el proyecto'
+  }
+}
 let root = '', projectKey = '', enabled = false, auto = false
 let branch = '', specs = [], warning = '', page = 0, tab = 'home', generation = 0
 let timer, loading = false
@@ -167,7 +180,7 @@ async function flush($) {
   if(flushing||!queue.length) return
   const token=epoch, events=queue.splice(0)
   flushing=true
-  try {await backend($,'events',{events})}
+  try {await backend($,'events',{events,root})}
   catch {if(token===epoch){queue=events.concat(queue);lost+=Math.max(0,queue.length-2000);queue=queue.slice(-2000)}}
   finally {if(token===epoch) flushing=false}
 }
@@ -243,7 +256,7 @@ let cards=null
 async function loadCards($){
   const token=epoch
   try {
-    const data=await backend($,'memory',{project:root.split('/').pop()})
+    const data=await backend($,'memory',{project:projectInfo?.label||root.split('/').pop()})
     if(token===epoch)cards=data
   } catch {if(token===epoch)cards=null}
 }
@@ -455,7 +468,7 @@ function draw($,e) {
   const go=async key=>{
     tab=key;detail='';confirmUntil=0
     if(comparable&&['home','specs'].includes(key)&&!loading&&now-checkedAt>15000) await refresh($)
-    if(key==='resources') await resources($)
+    if(key==='resources'){await inspectProject($);await resources($)}
     if(key==='knowledge') await loadCards($)
     if(key==='stats') await loadStats($)
     if(key==='quotas') fetchQuota($,'cache')
@@ -819,7 +832,16 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     }
 
   } else if(tab==='resources'){
-    out.push(section('Equipo · todos los proyectos'),button('read-machine','Actualizar lectura',()=>resources($),accent))
+    if(projectInfo){
+      const registered=projectInfo.state==='active'
+      out.push(section(clean(projectInfo.label)+(projectInfo.worktree?' · worktree':'')))
+      out.push(line(registered?'Registrado · observación':'Sin registrar',registered?{color:'success'}:attention))
+      note(projectInfo.tech.join(' · ')||'Tecnología sin identificar')
+      note('Arnés · '+(projectInfo.harness.length?'detectado':'sin indicios')+' · '+(projectInfo.harness.includes('.local/arnes/ejecuciones-v2.csv')?'CSV de Cargo disponible':'sin CSV de Cargo'))
+      if(registered)out.push(line(projectInfo.events?'Registro de eventos activo':'Registro de eventos pausado',{dimColor:true}))
+      else if(projectInfo.state!=='excluded')out.push(button('register-project','Registrar este proyecto',()=>inspectProject($,'init'),accent))
+    }
+    out.push(section('Equipo · todos los proyectos'),button('read-machine','Actualizar lectura',async()=>{await inspectProject($);await resources($)},accent))
     if(machine){
       const age=Math.max(0,now/1000-machine.at)
       out.push(line((age>30?'Antigua · ':'Hace ')+span(age),age>30?attention:accent),
@@ -937,7 +959,7 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     sessions:'Compartir es opcional. Otras configuraciones de Claude pueden utilizar almacenes diferentes.',
     alerts:'El contador reúne errores recientes, avisos de contexto y solicitudes de intervención.',
     config:'Guardar copia la apariencia al ámbito elegido. Aplicar la recupera en este proyecto. La privacidad se configura por separado.',
-    resources:'Actualiza bajo demanda. Los procesos de Cargo incluyen pruebas. El tráfico de disco no mide saturación.',
+    resources:'El alta registra la raíz común y no modifica archivos del proyecto. Actualiza bajo demanda. Los procesos de Cargo incluyen pruebas. El tráfico de disco no mide saturación.',
     knowledge:'Esta vista consulta el índice de AgentForge. Las fichas se revisan fuera del panel.'
   }
   if(tab==='config')out.push(cycle('helpMode',['Automática','Abierta','Plegada'],'Ayuda',()=>{for(const k of Object.keys(tips))delete prefs['hint-'+k]}))
@@ -954,7 +976,7 @@ export function register(on) {
     if (e.isInteractive && e.surface==='terminal') {
       await stopMonitor($); timer?.cancel(); timer=undefined; generation++; loading=false
       combined=false;comparable=false;stamp='';lastSnapshot='';checkedAt=0
-      root=''; projectKey=''; enabled=false; live.clear(); specs=[]; checks=[]
+      projectInfo=null; root=''; projectKey=''; enabled=false; live.clear(); specs=[]; checks=[]
       branch=''; warning=''; tab='home'; page=0
       try {
         await $.command.register({name:id,description:'Abrir el panel de AgentForge',argumentHint:optionHint})
@@ -963,9 +985,10 @@ export function register(on) {
         const pref=await $.store.get(projectKey)
         if (pref!==false) {
           auto=await $.fs.exists(root+'/.specify') || await $.fs.exists(root+'/specs')
-          enabled=auto || pref===true
+          if(auto||pref===true||await $.fs.exists(root+'/.git'))await inspectProject($)
+          enabled=projectInfo?.state!=='excluded'&&(auto || pref===true || projectInfo?.state==='active')
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 2.2.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 2.3.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             if(tab==='resources') await resources($)
@@ -1007,6 +1030,8 @@ export function register(on) {
         return {text:'Informe local · '+r.path+'\\index.html'}
       } catch {return {text:'Error al generar informe · revisar Python y permisos locales'}}
     }
+    if (!enabled) await inspectProject($)
+    if(projectInfo?.state==='excluded')return {text:'Proyecto excluido. Para reactivarlo usa agentforge projects enable en su carpeta.'}
     if (arg==='on') await $.store.set(projectKey,true)
     else if (arg && arg!=='refresh' && arg!=='config' && arg!=='quotas' && arg!=='stats') return {text:'/agentforge · quotas · stats · report · refresh · config · off · on'}
     else if (!enabled && await $.store.get(projectKey)===false) return {text:'Desactivado. Usa /agentforge on'}
@@ -1019,7 +1044,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 2.2.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 2.3.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

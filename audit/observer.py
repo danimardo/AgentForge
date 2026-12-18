@@ -144,8 +144,9 @@ def main():
     if args.action in ('add','remove') and not args.root:
         parser.error('Indica la carpeta')
     if args.action=='remove':
-        with db:
-            db.execute('DELETE FROM projects WHERE root=?',(str(Path(args.root).resolve()),))
+        from plugin.projects import schema, entry
+        schema(db)
+        entry(db,args.root,'remove')
         return
     if args.action=='add':
         register(db,args.root)

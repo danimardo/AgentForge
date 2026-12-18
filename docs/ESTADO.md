@@ -1,6 +1,10 @@
 # Estado y decisiones de AgentForge
 
-17 de diciembre de 2026 · Panel local 2.2.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+18 de diciembre de 2026 · Panel local 2.3.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+
+## Registro multiproyecto
+
+[010](../specs/010-servicio/plan.md) incorpora registro compartido por raíz, inventario bajo demanda, exclusiones y agrupación de eventos nuevos. Se comprobó el dashboard con dos raíces distintas y se probaron altas concurrentes en una base aislada. Quedan fuera de esta entrega la cola común de compilaciones y los adaptadores para arneses que no generan el CSV de Cargo.
 
 ## Piloto de rendimiento
 

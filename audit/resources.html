@@ -30,8 +30,11 @@ d.series.forEach((v,i)=>{const w=c.width/d.series.length;ctx.fillStyle=v.cpu>=90
 el(main,'small','Observador · '+s.own+' % CPU · '+s.mb+' MiB RAM. Las barras tienen intervalos variables.')
 }
 for(const [name,r] of Object.entries(d.projects)){
-const a=el(main,'section');el(a,'h2',name+' · Guardia de Cargo')
-const source=d.sources[name];if(source&&source.status!=='ok')el(a,'strong',source.status+' · histórico local')
+const a=el(main,'section');el(a,'h2',name)
+const source=d.sources[name]
+if(!r.runs) el(a,'p',source?.status==='ok'?'Sin órdenes de Cargo registradas en este periodo.':'Sin registro compatible de Cargo. La actividad del proyecto puede continuar.')
+else {
+if(source&&source.status!=='ok')el(a,'strong',source.status+' · histórico local')
 if(source?.rejected)el(a,'strong',source.rejected+' filas descartadas')
 const g=el(a,'div',null,'grid')
 tile(g,'Órdenes con espera',(r.waited||0)+' / '+(r.runs||0))
@@ -43,11 +46,13 @@ table(a,['CPU media','Verificaciones','Errores'],[['≥ 90 %',r.high||0,r.high_f
 el(a,'p','Se exigen dos muestras, 10 s de ejecución y 80 % de cobertura. Coincidencia temporal sin atribución causal.')
 el(a,'strong',(r.after_error||0)+' órdenes repetidas tras error · '+(r.later_ok||0)+' con salida posterior correcta')
 el(a,'p','La orden puede estar truncada o haber cambiado el código. Confirma la causa antes de repetir o modificar una prueba.')
+}
 if(Object.keys(r.tokens).length){
 el(a,'h2','Peticiones registradas por Claude Code')
 table(a,['Grupo','Peticiones','Entrada','Salida','Lectura caché','Escritura caché'],Object.entries(r.tokens).map(([k,v])=>[k,v.calls,...['input','output','cache','written'].map(m=>v[m+'_n']===v.calls?fmt(v[m]):'—')]))
 el(a,'p','Por nombre de proyecto y fin de petición. El principal también implementa. La caché no mide tokens desperdiciados.')
 }
+if(!r.recent.length)continue
 el(a,'h2','Últimas órdenes terminadas')
 table(a,['Inicio local','Spec','Fase','Tipo','Espera','Duración','Salida'],r.recent.map(v=>[new Date(v.at*1000).toLocaleString('es-ES'),v.spec,v.phase,v.family,duration(v.wait),duration(v.duration),v.code]))
 }

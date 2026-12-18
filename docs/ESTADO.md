@@ -1,6 +1,6 @@
 # Estado y decisiones de AgentForge
 
-El [diagnóstico periódico](DIAGNOSTICO.md) está disponible en el observador local. El registro opcional de intentos se ha probado en un proyecto aislado. Queda pendiente su validación en un proyecto de desarrollo con autorización.
+El [diagnóstico periódico](DIAGNOSTICO.md) está disponible en el observador local. El registro opcional de intentos se ha probado en un proyecto aislado. Ya existe un instalador reversible para guardias compatibles. Queda medir el coste en ejecuciones reales.
 
 18 de diciembre de 2026 · Panel local 2.4.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 

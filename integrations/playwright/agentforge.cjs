@@ -28,6 +28,7 @@ class AgentForge {
       result.startTime.getTime(),result.duration,category])
   }
   onEnd(){
+    if(!this.initial || !this.entries.length)return
     const after=revision()
     const payload={id:this.id,total:this.total,revision:this.initial.rev,
       clean:this.initial.clean&&after.clean&&this.initial.rev===after.rev,entries:this.entries}

@@ -18,6 +18,22 @@ El observador revisa cada minuto los cortes vencidos y conserva el último de ca
 - `agentforge resources stop` detiene el observador, no las verificaciones.
 - `agentforge ask playwright --project MiProyecto --research` permite consultar las fichas experimentales. El corte diario crea como máximo una observación privada de Playwright por proyecto y fecha local. Los nuevos cortes del día no sobrescriben esa primera evidencia. No es una regla aprobada.
 
+## Piloto reversible con guardia local
+
+Para proyectos registrados con eventos activos y una guardia compatible en `.local/arnes/guardia-e2e.ps1` ignorada por Git, desde la raíz del proyecto ejecuta en PowerShell la operación deseada.
+
+```powershell
+$pilot = 'F:\Apps\AgentForge\integrations\playwright\pilot.ps1'
+pwsh -NoProfile -File $pilot enable
+pwsh -NoProfile -File $pilot status
+# Para retirar la instrumentación
+pwsh -NoProfile -File $pilot disable
+```
+
+El instalador reconoce la guardia que delega en guardia-cargo.ps1 con PwArgs. Guarda una copia local en cada cambio. Ejecuta cada guardia con pwsh -NoProfile -File en un proceso independiente. El estado indica que está instalado el bloque. Comprueba los intentos en el próximo corte para confirmar la recepción.
+
+Se usa PW_TEST_REPORTER, un mecanismo interno comprobado en Playwright 1.65.2. Revalida al cambiar de versión. Las órdenes directas, --list, una variable PW_TEST_REPORTER ya definida o AGENTFORGE_PW_OFF=1 omiten el registro auxiliar. Mantén disponible la carpeta de AgentForge. Antes de extenderlo a otro proyecto compara duraciones de órdenes equivalentes con y sin instrumentación. Los intentos se identifican por huella y no revelan nombres de pruebas.
+
 ## Interpretar errores
 
 Una orden con salida no nula puede incluir miles de pruebas. Los grupos de CPU muestran cuántas órdenes fallaron entre las que tienen cobertura. Se exige duración mínima de 10 segundos, dos lecturas y cobertura mínima del 80 %. Se tolera hasta un segundo de retraso en el periodo nominal de diez segundos. No se cuenta tiempo solapado dos veces. Una media inferior al 90 % puede ocultar un pico.

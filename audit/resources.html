@@ -29,8 +29,42 @@ const c=el(main,'canvas');c.width=1100;c.height=110;const ctx=c.getContext('2d')
 d.series.forEach((v,i)=>{const w=c.width/d.series.length;ctx.fillStyle=v.cpu>=90?'#ffbf78':'#54cbbb';ctx.fillRect(w*i,110-v.cpu,w*.85,v.cpu)})
 el(main,'small','Observador · '+s.own+' % CPU · '+s.mb+' MiB RAM. Las barras tienen intervalos variables.')
 }
+if(d.analysis!==undefined)el(main,'p',d.analysis?'Análisis local activo · sin llamadas a modelos':'Análisis periódico pausado o detenido')
 for(const [name,r] of Object.entries(d.projects)){
 const a=el(main,'section');el(a,'h2',name)
+if(r.diagnostics){
+ const controls=el(a,'div',null,'grid')
+ el(controls,'strong','Diagnóstico periódico')
+ const select=el(controls,'select')
+ select.setAttribute('aria-label','Periodo de diagnóstico de '+name)
+ const box=el(a,'div')
+ const labels={'30m':'30 minutos','2h':'2 horas','24h':'24 horas','7d':'7 días','30d':'30 días'}
+ for(const key of Object.keys(labels))if(r.diagnostics[key])select.add(new Option(labels[key],key))
+ select.value=selected.get(name)||'24h'
+ function detail(){
+   box.replaceChildren()
+   const report=r.diagnostics[select.value]
+   if(!report){el(box,'p','Preparando análisis…');return}
+   el(box,'small','Último corte · '+new Date(report.end*1000).toLocaleString('es-ES')+' · '+report.failed+' errores en '+report.runs+' órdenes de verificación')
+   if(report.runs){
+     const rows=Object.entries(report.families).map(([k,v])=>{
+       const prev=report.previous?.find(p=>p.family===k)
+       return [k,v.failed+' / '+v.runs,prev?prev.failed+' / '+prev.runs:'—',duration(v.wait),v.high?v.high_fail+' / '+v.high:'—',v.other?v.other_fail+' / '+v.other:'—',v.unknown]
+     })
+     table(box,['Familia','Errores / total','Periodo anterior¹','Espera','CPU ≥90 %','CPU <90 %','Sin cobertura'],rows)
+     el(box,'small','¹ Comparación disponible a 7 y 30 días si hay registros. Cada grupo de CPU muestra errores / órdenes medidas.')
+   }
+   if(report.tests?.attempts){
+     const t=report.tests
+     el(box,'p','Reporter Playwright · '+t.attempts+' intentos · '+(t.unexpected||0)+' resultados inesperados · '+(t.recovered||0)+' recuperaciones dentro de la misma ejecución · '+(t.timeout||0)+' tiempos agotados')
+   }
+   for(const [cause,n] of Object.entries(report.contexts||{}))el(box,'strong','Playwright · '+cause+' · '+n+' contextos asociados por hora')
+   for(const note of report.notes)el(box,'p',note)
+ }
+ select.onchange=()=>{selected.set(name,select.value);detail()}
+ detail()
+ el(a,'h2','Actividad en la ventana principal')
+}
 const source=d.sources[name]
 if(!r.runs) el(a,'p',source?.status==='ok'?'Sin órdenes de Cargo registradas en este periodo.':'Sin registro compatible de Cargo. La actividad del proyecto puede continuar.')
 else {
@@ -57,6 +91,7 @@ el(a,'h2','Últimas órdenes terminadas')
 table(a,['Inicio local','Spec','Fase','Tipo','Espera','Duración','Salida'],r.recent.map(v=>[new Date(v.at*1000).toLocaleString('es-ES'),v.spec,v.phase,v.family,duration(v.wait),duration(v.duration),v.code]))
 }
 }
+const selected=new Map()
 let id=0
 async function update(){const token=++id;try{const data=await (await fetch('/data/'+hours.value)).json();if(token===id)paint(data)}catch{msg.textContent='Sin conexión · los datos visibles pueden estar desactualizados';msg.className='warn'}}
 hours.onchange=update;document.querySelector('button').onclick=update;setInterval(()=>{if(!document.hidden)update()},10000);update()

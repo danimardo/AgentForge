@@ -9,6 +9,7 @@ import time
 
 from audit.resources import connect, register, report, ingest
 from plugin.monitor import folder
+from audit import diagnostics
 
 HOST, PORT = '127.0.0.1', 18743
 STOP = folder()/'pause-observer'
@@ -87,7 +88,10 @@ class Local(BaseHTTPRequestHandler):
             db = connect()
             try:
                 data = period(db,int(self.path.split('/')[-1]))
-                data['sources']=self.server.sources
+                for label,info in data['projects'].items():
+                    info['diagnostics']=diagnostics.latest(db,label)
+                data['analysis']=not (folder()/'pause-analysis').exists() and self.server.analyzer.is_alive()
+                data['sources']={k:v for k,v in self.server.sources.items() if k in data['projects']}
                 data['sampling']=self.server.worker.is_alive()
                 body,kind=json.dumps(data).encode(),'application/json'
             finally:
@@ -114,7 +118,12 @@ def serve():
         web.sources={}
         web.worker=threading.Thread(target=sample_loop,args=(done,),daemon=True)
         web.worker.start()
-        changed, due = {},0
+        diagnostics.setup(db)
+        changed={}
+        web.sources.update(refresh(db,changed))
+        due=time.monotonic()+30
+        web.analyzer=threading.Thread(target=diagnostics.background,args=(done,),daemon=True)
+        web.analyzer.start()
         try:
             while not STOP.exists():
                 if time.monotonic()>=due:
@@ -126,16 +135,38 @@ def serve():
         finally:
             done.set()
             web.worker.join(4)
+            web.analyzer.join(5)
             db.close()
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action',choices=['add','list','refresh','report','serve','stop','remove'])
+    parser.add_argument('action',choices=['add','list','refresh','report','serve','stop','remove','attempts','analyze','pause-analysis','resume-analysis'])
     parser.add_argument('root',nargs='?')
     parser.add_argument('--hours',type=int,default=2)
     parser.add_argument('--start',type=dt.datetime.fromisoformat)
     args = parser.parse_args()
+    if args.action=='attempts':
+        import sys
+        from audit import attempts
+        db=connect()
+        try:
+            attempts.ingest(db,json.load(sys.stdin))
+        finally:
+            db.close()
+        return
+    if args.action=='pause-analysis':
+        return (folder()/'pause-analysis').touch()
+    if args.action=='resume-analysis':
+        return (folder()/'pause-analysis').unlink(missing_ok=True)
+    if args.action=='analyze':
+        db=connect()
+        try:
+            refresh(db)
+            print(json.dumps(diagnostics.run(db,force=True),indent=2,ensure_ascii=False))
+        finally:
+            db.close()
+        return
     if args.action=='serve':
         return serve()
     if args.action=='stop':

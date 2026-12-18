@@ -1,0 +1,37 @@
+# Diagnóstico periódico por proyecto
+
+Abre [Rendimiento del equipo](http://127.0.0.1:18743/) con el observador en marcha. Recarga la página si estaba abierta antes de actualizar AgentForge. El selector de cada proyecto cambia el corte de diagnóstico. El selector superior sigue controlando el gráfico y la actividad reciente.
+
+| Ventana y frecuencia | Qué consultar |
+|---|---|
+| 30 minutos | Fallos recientes, colas y contextos disponibles |
+| 2 horas | Esperas y ejecuciones por familia de verificación |
+| 24 horas | Observación privada de Playwright si hubo órdenes fallidas |
+| 7 días y 30 días | Resultados por familia junto al periodo anterior, si existen registros |
+
+El observador revisa cada minuto los cortes vencidos y conserva el último de cada ventana en resources.sqlite. Los plazos se cuentan desde el último corte. Son ventanas móviles, sin reconstrucción de todos los intervalos perdidos al apagar. El diagnóstico trabaja en el ordenador, sin consultas a modelos. Requiere que esté activo `agentforge resources serve`. No instala un inicio automático, no envía mensajes y no modifica las aplicaciones. Si falta el CSV compatible, se indica ausencia de verificaciones. Los intentos instrumentados se cuentan aparte.
+
+## Operación
+
+- `agentforge resources analyze` recalcula los cinco periodos y muestra JSON. Reinicia las fechas de los cortes, incluso si se pidió una pausa periódica.
+- `agentforge resources pause-analysis` suspende los siguientes análisis y mantiene el muestreo. `agentforge resources resume-analysis` los reanuda.
+- `agentforge resources stop` detiene el observador, no las verificaciones.
+- `agentforge ask playwright --project MiProyecto --research` permite consultar las fichas experimentales. El corte diario crea como máximo una observación privada de Playwright por proyecto y fecha local. Los nuevos cortes del día no sobrescriben esa primera evidencia. No es una regla aprobada.
+
+## Interpretar errores
+
+Una orden con salida no nula puede incluir miles de pruebas. Los grupos de CPU muestran cuántas órdenes fallaron entre las que tienen cobertura. Se exige duración mínima de 10 segundos, dos lecturas y cobertura mínima del 80 %. Se tolera hasta un segundo de retraso en el periodo nominal de diez segundos. No se cuenta tiempo solapado dos veces. Una media inferior al 90 % puede ocultar un pico.
+
+El lector busca error-context.md en test-results de la raíz y de worktrees convencionales de Claude y .local. Solo lee los primeros 4096 bytes y clasifica la sección del error mediante patrones locales. Agrupa firmas por ubicación y categoría. Descarta asociaciones con varias órdenes fallidas simultáneas. Correlacionar por hora es aproximado. No se conservan nombres de casos, mensajes, capturas, trazas ni documentos. Los archivos que Playwright haya sobrescrito no son recuperables por este método.
+
+## Registrar intentos de Playwright de forma opcional
+
+El reporter complementario en [integrations/playwright/agentforge.cjs](../integrations/playwright/agentforge.cjs) se usa explícitamente en un proyecto dado de alta con eventos activos. Conserva los reporters obligatorios del proyecto. Si ya hay un reporter definido en la configuración, añadir el nuevo a esa lista evita sustituirlo mediante la CLI. No se instala automáticamente. Para un entorno de ensayo en Windows que usa el formato line, desde la raíz y con las herramientas del proyecto disponibles, el ejemplo de selección es:
+
+```powershell
+pnpm exec playwright test --list --reporter="line,F:\Apps\AgentForge\integrations\playwright\agentforge.cjs"
+```
+
+La previsualización no ejecuta la batería. En una ejecución autorizada, aplica las opciones de reporte al comando de la guardia del proyecto. Utiliza rutas completas de pruebas para evitar coincidencias con otras suites. Comprueba [cómo Playwright selecciona las dependencias](https://playwright.dev/docs/test-projects#test-filtering). No desactives dependencias obligatorias para reducir tiempos.
+
+El reporter recoge al finalizar la ejecución un identificador aleatorio, la revisión de inicio si existe, estado limpio al principio y al final, total seleccionado, huellas de casos, intento, hora, duración, estado esperado, estado real y categoría cerrada. Necesita Python en PATH o AGENTFORGE_PYTHON. Si se interrumpe antes del cierre, puede faltar el lote. Una recuperación exige un intento inesperado seguido de un aprobado del mismo caso en la misma ejecución dentro del periodo. El estado limpio no demuestra que el entorno fuera idéntico. No se añaden reintentos y se mantiene el fallo original. No se atribuyen tokens ni ahorros a un error sin trazabilidad suficiente.

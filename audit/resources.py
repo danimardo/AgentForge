@@ -113,8 +113,13 @@ def classify(rows, samples):
         a,b = r['at'],r['at']+r['duration']
         if b-a < 10:
             continue
-        valid = [(max(a,s['at']-s['interval']),s['at'],s['cpu']) for s in samples[bisect.bisect_right(times,a):bisect.bisect_right(times,b)]
-                 if s['cpu'] is not None and 0<s['interval']<=10]
+        # Allow scheduling jitter for the nominal 10 s cadence, never bridge long gaps.
+        valid=[]
+        last=a
+        for s in samples[bisect.bisect_right(times,a):bisect.bisect_right(times,b)]:
+            if s['cpu'] is not None and 0<s['interval']<=11:
+                valid.append((max(last,s['at']-s['interval']),s['at'],s['cpu']))
+            last=s['at']
         covered = sum(y-x for x,y,_ in valid)
         if len(valid)<2 or covered < .8*(b-a):
             continue

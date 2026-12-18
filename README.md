@@ -20,6 +20,8 @@ Desde la raíz de AgentForge ejecuta `.\tools\Install-AgentForgeCli.ps1` una vez
 
 ## ¿La máquina está saturada?
 
+Consulta el [diagnóstico periódico por proyecto](docs/DIAGNOSTICO.md) para distinguir esperas, fallos y carga de CPU. AgentForge conserva las observaciones de Playwright en privado y permite comparar periodos.
+
 El [observador opcional](MANUAL.md#rendimiento-del-equipo-y-esperas) registra carga global, procesos Rust y esperas de la guardia de Cargo. Abre **Recursos** en el panel o consulta el dashboard en tu equipo para comparar fallos por carga y revisar los tokens registrados. La observación no cambia la concurrencia.
 
 ```mermaid

@@ -507,6 +507,12 @@ En la raíz de AgentForge crea un plan con `python -m audit.lab plan RUTA "objet
 
 La versión identifica el panel y sus utilidades. Para revisar una recomendación del HTML ejecuta desde la raíz `python -m audit.proposals new RUTA_DATOS_JSON 1 RUTA_PROMPT_MD`. El número empieza en 1. Selecciona un original Markdown de las tres bibliotecas autorizadas. Se prepara un añadido de plantilla y se muestra la diferencia. Revisa si duplica una instrucción existente. Usa `python -m audit.proposals show ID`, `discard ID`, `apply ID` o `revert ID` con el mismo prefijo. Aplicar y revertir exigen confirmación y coincidencia de la versión original. Las versiones completas se guardan en la carpeta privada proposals. Para evaluar, usa `python -m audit.proposals evaluate ID ESTUDIO ENSAYO_ANTES ENSAYO_DESPUÉS` con dos ensayos comparables, uno anterior y otro posterior a la aplicación. Comprueba manualmente qué versión se utilizó. El informe no garantiza causalidad.
 
+## Diagnóstico periódico
+
+Con `agentforge resources serve` activo, abre [Rendimiento del equipo](http://127.0.0.1:18743/) y elige el periodo dentro de cada proyecto. Prueba 30 minutos para investigar un fallo reciente y 7 días para comparar con la semana anterior. Si la página ya estaba abierta, recárgala.
+
+Consulta [cómo leer los resultados, pausar el análisis y activar el registro opcional de intentos](docs/DIAGNOSTICO.md). Una orden fallida puede contener muchas pruebas. Las observaciones diarias quedan en el equipo y requieren revisión antes de cambiar el arnés.
+
 ## Rendimiento del equipo y esperas
 
 El observador es opcional, funciona independientemente del Mod y no necesita una cuenta de IA. El panel 2.1 sigue funcionando sin él. Abre PowerShell en la carpeta de AgentForge. Comprueba con `python -I -c "import psutil"` que el intérprete ve la dependencia. Si falta, instala `python -m pip install -r requirements-observer.txt` en tu entorno de proyecto.

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Panel 2.3.0</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
+  <strong>Panel 2.4.0</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
 </p>
 
 <p align="center">
@@ -34,6 +34,8 @@ flowchart LR
 [Simulador y manuales por escenas](docs/ENSAYOS.md) · [Programa de evolución y decisiones](docs/PROGRAMA.md) · [Especificación del piloto](specs/009-recursos/spec.md)
 
 ## El panel de un vistazo
+
+El [avance de hoy](MANUAL.md#tareas-hechas-hoy) comparte línea con el total y los pendientes. El tramo cian muestra las nuevas marcas. El signo ≈ señala una estimación.
 
 En proyectos con `progreso.ps1` compatible, [alterna el recuento del script y la carpeta abierta](MANUAL.md#por-qué-hay-varios-recuentos-en-lexvox). En Tareas puedes consultar de qué copia procede cada cifra y comparar el avance con la referencia local de origin/main.
 
@@ -170,7 +172,7 @@ En la carpeta de la aplicación ejecuta `claude`. Si ya tienes sesiones abiertas
 | Análisis de espera, ejecución y compilación por fase | Disponible |
 | Inventario de prompts y biblioteca común con huellas y líneas | Disponible |
 | Demostración sintética y pruebas automatizadas | Disponibles |
-| Panel de Claude Code 2.3.0 | Disponible para pruebas locales |
+| Panel de Claude Code 2.4.0 | Disponible para pruebas locales |
 | Telemetría centralizada y OpenObserve | En diseño |
 | Generador de paquetes, migraciones y optimizador de delegación | Planificados |
 | Manuales de aplicaciones y vídeo incremental | Módulo opcional planificado |

@@ -34,7 +34,7 @@ test('Apertura automática y navegación',async ($,on)=>{
  expect(opened.length).toBe(1)
  await clock.advance(101)
  const ui=await $.ui.mount(pane)
- expect(await ui.find({type:'Text',text:/1\/2 marcadas/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/1\/2/})).toBeDefined()
  await ui.press({key:'specs'})
  expect(await ui.find({key:'pick-0'})).toBeDefined()
  await ui.unmount()
@@ -306,24 +306,25 @@ test('Recursos diferencia Cargo y rustc y muestra carga global',async ($,on)=>{
 test('Actualizar relee el progreso, indica si cambió y permite comparar carpeta',async ($,on)=>{
  let done=3
  const {clock}=setup(on,undefined,true,undefined,[],()=>({value:{exitCode:0,stderr:'',
- stdout:JSON.stringify({clock:'16:51:01',main:{done:2,total:5},specs:[
+ stdout:JSON.stringify({clock:'16:51:01',daily:{done:2,estimated:true,source:'Git',anchor:'23:55',reopened:0},main:{done:2,total:5},specs:[
  {name:'001-prueba',source:'Worktree test',done,total:5,phases:[]}
  ]})}}),true)
  await $.session.start(start)
  await clock.advance(201)
  const ui=await $.ui.mount(pane)
- if(!await ui.find({type:'Text',text:/3\/5 marcadas/}))throw Error(String(/3\/5 marcadas/))
+ if(!await ui.find({type:'Text',text:/3\/5/}))throw Error(String(/3\/5/))
+ expect(await ui.find({type:'Text',text:/Hoy ≈\+2/})).toBeDefined()
  done=4
  await ui.press({key:'update'})
- if(!await ui.find({type:'Text',text:/4\/5 marcadas/}))throw Error(String(/4\/5 marcadas/))
+ if(!await ui.find({type:'Text',text:/4\/5/}))throw Error(String(/4\/5/))
  await ui.press({key:'specs'})
  if(!await ui.find({type:'Text',text:/origin\/main · 2\/5/}))throw Error(String(/origin\/main · 2\/5/))
  await ui.press({key:'update'})
  if(!await ui.find({type:'Text',text:/Mismas cifras/}))throw Error(String(/Mismas cifras/))
  await ui.press({key:'task-scope'})
- if(!await ui.find({type:'Text',text:/1\/2 marcadas/}))throw Error(String(/1\/2 marcadas/))
+ if(!await ui.find({type:'Text',text:/1\/2/}))throw Error(String(/1\/2/))
  await ui.press({key:'task-scope'})
- if(!await ui.find({type:'Text',text:/4\/5 marcadas/}))throw Error(String(/4\/5 marcadas/))
+ if(!await ui.find({type:'Text',text:/4\/5/}))throw Error(String(/4\/5/))
  await ui.unmount()
 })
 test('Un proyecto candidato requiere pulsar Registrar y uno excluido no abre',async ($,on)=>{
@@ -346,4 +347,17 @@ test('Un proyecto candidato requiere pulsar Registrar y uno excluido no abre',as
  state='excluded'
  await $.session.start(start)
  expect(opened.length).toBe(1)
+})
+test('El resumen estrecho conserva pendientes y avance de hoy',async ($,on)=>{
+ const {clock}=setup(on,undefined,true,undefined,[],()=>({value:{exitCode:0,stderr:'',
+ stdout:JSON.stringify({clock:'18:00:00',daily:{done:94,estimated:true},specs:[
+ {name:'001-prueba',source:'Raíz',done:1354,total:1742,phases:[]}
+ ]})}}),true)
+ await $.session.start(start)
+ await clock.advance(201)
+ const ui=await $.ui.mount({...pane,props:{...pane.props,bodyColumns:25}})
+ expect(await ui.find({type:'Text',text:/1354\/1742/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/−388/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/Hoy ≈\+94/})).toBeDefined()
+ await ui.unmount()
 })

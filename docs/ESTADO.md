@@ -1,6 +1,6 @@
 # Estado y decisiones de AgentForge
 
-18 de diciembre de 2026 · Panel local 2.3.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+18 de diciembre de 2026 · Panel local 2.4.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Registro multiproyecto
 

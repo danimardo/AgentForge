@@ -26,10 +26,10 @@ async function inspectProject($,action='inspect'){
 let root = '', projectKey = '', enabled = false, auto = false
 let branch = '', specs = [], warning = '', page = 0, tab = 'home', generation = 0
 let timer, loading = false
-let originTasks=null, combined=false, comparable=false, stamp='', scanStatus='', lastSnapshot='', checkedAt=0
-async function fetchTasks($) {
+let today=null, originTasks=null, combined=false, comparable=false, stamp='', scanStatus='', lastSnapshot='', checkedAt=0
+async function fetchTasks($,local) {
   const result=await $.process.run(['python','-I','-S','progress.py'],{
-    cwd:$.plugin.root,stdin:JSON.stringify({root}),timeoutMs:15000})
+    cwd:$.plugin.root,stdin:JSON.stringify({root,local}),timeoutMs:15000})
   if(result.exitCode||result.isStdoutTruncated)throw Error('progress')
   return JSON.parse(result.stdout)
 }
@@ -67,7 +67,7 @@ async function refresh($) {
   const token=++generation
   loading=true
   redraw($)
-  let nextBranch='', notice='', list=[], available=false, shared=false, clock='', worktree=false, integrated=null
+  let nextBranch='', notice='', list=[], available=false, shared=false, clock='', worktree=false, integrated=null, daily=null
   try {
     if (await $.fs.exists(root+'/.git')) {
       try {
@@ -89,6 +89,7 @@ async function refresh($) {
             list=data.specs
             clock=data.clock
             integrated=data.main||null
+          daily=data.daily||null
             shared=true
             for(const s of list){
               s.source=clean(s.source)
@@ -123,6 +124,12 @@ async function refresh($) {
       }
     } catch { notice='No se pudo leer specs' }
     if (token!==generation || !enabled) return
+    if(!shared&&!notice&&list.length&&!list.some(s=>s.error)){
+      const local=list.map(s=>[s.name,s.phases.flatMap(p=>p.items.map(t=>[t.text.match(/^T\d{2,4}[a-z]?\b/i)?.[0],t.done]))])
+      if(local.every(([,items])=>items.every(([k])=>k))){
+        try{daily=(await fetchTasks($,local)).daily||null}catch{}
+      }
+    }
     const currentTime=await $.clock.now()
     if(token!==generation||!enabled)return
     checkedAt=currentTime
@@ -131,6 +138,7 @@ async function refresh($) {
     scanStatus=lastSnapshot===snapshot?'Mismas cifras':lastSnapshot?'Cifras actualizadas':'Leído'
     lastSnapshot=snapshot
     if(shared!==combined)page=0
+    today=daily
     originTasks=integrated
     combined=shared
     comparable=available
@@ -419,7 +427,7 @@ async function startMonitor($) {
     now=await $.clock.now()
     turns++
     if(turns%30===0) await flush($)
-    if(visible&&comparable&&!loading&&['home','specs'].includes(tab)&&now-checkedAt>=60000) schedule($)
+    if(visible&&(comparable||today)&&!loading&&['home','specs'].includes(tab)&&now-checkedAt>=60000) schedule($)
     if(visible&&tab==='quotas') {
       if(now>=dueAt) fetchQuota($,dueAt?'poll':'cache')
     } else {
@@ -467,7 +475,7 @@ function draw($,e) {
   const save=()=>$.store.set('view:'+projectKey,prefs)
   const go=async key=>{
     tab=key;detail='';confirmUntil=0
-    if(comparable&&['home','specs'].includes(key)&&!loading&&now-checkedAt>15000) await refresh($)
+    if((comparable||today)&&['home','specs'].includes(key)&&!loading&&now-checkedAt>15000) await refresh($)
     if(key==='resources'){await inspectProject($);await resources($)}
     if(key==='knowledge') await loadCards($)
     if(key==='stats') await loadStats($)
@@ -515,7 +523,7 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
   const ratio=(n,total)=>total>0&&Number.isFinite(n)?100*n/total:null
   const shadeFor=(p,kind)=>kind==='progress'?(p===0?'inactive':p<25?'suggestion':p<50?'cyan':p<75?'merged':'success'):
     kind==='resource'?(p>=95?'error':p>=80?'claude':p>=60?'warning':'success'):kind
-  const bar=(value,kind='resource',title='',tail='',limit=26)=>{
+  const bar=(value,kind='resource',title='',tail='',limit=26,recent=null)=>{
     if(!Number.isFinite(value)) return line((title?title+' · ':'')+'—',{dimColor:true})
     const pct=Math.max(0,Math.min(100,value)), color=shadeFor(pct,kind)
     const suffix=' '+(Math.round(pct*10)/10).toString().replace('.',',')+' %'+tail
@@ -523,7 +531,10 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     const size=Math.min(limit,width-prefix.length-suffix.length)
     if(size<2) return line(prefix+suffix.trim(),{color,bold:true})
     const filled=pct===100?size:pct?Math.max(1,Math.min(size-1,Math.round(pct*size/100))):0
-    return Text({children:[prefix,...(filled?[line('█'.repeat(filled),{color})]:[]),
+    const dayCells=recent>0&&filled?Math.min(filled,Math.max(1,Math.round(size*recent/100))):0
+    const old=filled-dayCells
+    return Text({children:[prefix,...(old?[line('█'.repeat(old),{color:recent==null?color:'success'})]:[]),
+      ...(dayCells?[line('█'.repeat(dayCells),{color:'cyan',bold:true})]:[]),
       ...(filled<size?[line('░'.repeat(size-filled),{dimColor:true})]:[]),line(suffix,{color,bold:true})]})
   }
   const note=text=>{
@@ -566,8 +577,21 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
         await refresh($)
       },{color:'cyan',bold:true}))
     }
-    out.push(line(t.label,{bold:true}))
-    if(t.total) out.push(bar(ratio(t.done,t.total),'progress'))
+    if(!t.total){out.push(line(t.label));return}
+    const n=t.done+'/'+t.total, left=t.total-t.done
+    const value=today?.done==null?'—':(today.estimated?'≈':'')+'+'+today.done
+    const label='Hoy '+value
+    const layouts=[
+      [(prefs.icons===false?'':'✓ ')+n,' · '+left+' pendientes · ',label],
+      [n,' · '+left+' pend. · ',label],
+      [n,' · −'+left+' · ',label],
+      [n,' −'+left+' ',label],
+      [n,' ',label],
+      ['','',label],['','',value]]
+    const [done,remaining,daily]=layouts.find(parts=>parts.join('').length<=width)||['','','—']
+    out.push(Text({children:[line(done,{color:'success',bold:true}),
+      line(remaining,{color:'warning'}),line(daily,{color:'cyan',bold:true})]}))
+    out.push(bar(ratio(t.done,t.total),'progress','','',26,ratio(today?.done||0,t.total)))
   }
   if (tab==='home') {
     for(const k of homeOrder){
@@ -621,6 +645,12 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
       if(originTasks)out.push(line('origin/main · '+originTasks.done+'/'+originTasks.total,accent))
       note('Se elige la copia con más marcas por spec. Puede incluir trabajo sin integrar.')
     }
+    if(today){
+      out.push(line('Base · '+today.anchor+' · '+today.source,{dimColor:true}))
+      out.push(line('Reabiertas '+today.reopened+' · Nuevas '+(today.added??'—'),{dimColor:true}))
+      if(today.partial)note('Día parcial. Se cuentan cambios desde la primera lectura disponible.')
+      else if(today.estimated)note('≈ indica una referencia reconstruida o alejada de medianoche.')
+    }else if(t.total)note('Hoy — indica que faltan identificadores únicos o una referencia diaria.')
     const filters=['Todas','Pendientes','Completadas','Sin iniciar']
     const filtered=specs.filter(s=>[true,s.total>s.done,s.total>0&&s.total===s.done,s.total>0&&!s.done][prefs.taskFilter||0])
     const sorter=[null,(a,b)=>b.done/b.total-a.done/a.total,(a,b)=>(b.total-b.done)-(a.total-a.done),(a,b)=>b.modified-a.modified][prefs.taskSort||0]
@@ -948,7 +978,7 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     for(const k of visibleTabs.filter(k=>!main.includes(k))) out.push(nav(k))
   }
   const tips={
-    home:'Las casillas proceden de tasks.md. La primera pendiente puede pertenecer a otra fase. No acredita que se hayan pasado pruebas.',
+    home:'Verde indica marcas previas y cian las de hoy. ≈ indica estimación y — falta de datos. Consulta la base en Tareas. Las marcas no acreditan verificaciones.',
     specs:combined?'Por spec se elige la copia con más tareas T marcadas. Puede incluir trabajo sin integrar. Abre una spec para ver la fuente.':'La barra cuenta casillas del directorio abierto. Pulsa una carpeta para consultar sus fases.',
     agents:'El rol puede deducirse de la descripción. Un esfuerzo sin confirmar indica que falta una señal del proveedor.',
     usage:'Contexto mide la ventana actual. Reutilización divide lecturas de caché entre entrada nueva, lectura y escritura. Ninguna barra mide ahorro económico.',
@@ -975,7 +1005,7 @@ export function register(on) {
   on('session.start',async ($,e,next)=>{
     if (e.isInteractive && e.surface==='terminal') {
       await stopMonitor($); timer?.cancel(); timer=undefined; generation++; loading=false
-      combined=false;comparable=false;stamp='';lastSnapshot='';checkedAt=0
+      today=null;combined=false;comparable=false;stamp='';lastSnapshot='';checkedAt=0
       projectInfo=null; root=''; projectKey=''; enabled=false; live.clear(); specs=[]; checks=[]
       branch=''; warning=''; tab='home'; page=0
       try {
@@ -988,7 +1018,7 @@ export function register(on) {
           if(auto||pref===true||await $.fs.exists(root+'/.git'))await inspectProject($)
           enabled=projectInfo?.state!=='excluded'&&(auto || pref===true || projectInfo?.state==='active')
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 2.3.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 2.4.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             if(tab==='resources') await resources($)
@@ -1044,7 +1074,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 2.3.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 2.4.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

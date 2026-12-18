@@ -1,6 +1,6 @@
 # Manual de uso de AgentForge
 
-**Panel 2.3.0 · Piloto de trazabilidad · 18 de diciembre de 2026**
+**Panel 2.4.0 · Piloto de trazabilidad · 18 de diciembre de 2026**
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
@@ -136,7 +136,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 2.3.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 2.4.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -151,7 +151,7 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 2.3.0
+### Cómo utilizar el panel 2.4.0
 
 **Lectura rápida**. Busca la fase pendiente en amarillo y el porcentaje en negrita. La parte tenue de la barra representa las casillas pendientes. El color de acento identifica la pestaña seleccionada, los agentes que trabajan y la actividad actual. El coordinador lleva el color de Claude. El magenta destaca esfuerzos altos (`high`, `xhigh` o `max`).
 
@@ -166,6 +166,14 @@ En sesiones abiertas ejecuta `/reload-plugins --force` y después `/agentforge`.
 Pulsa **Vista · progreso.ps1** para alternar con **Vista · carpeta local**, que cuenta las casillas de tu carpeta abierta fuera de bloques de código. En **Tareas** abre una especificación para ver la fuente. La línea **origin/main** muestra por separado las tareas T de la referencia local del remoto. El panel no descarga cambios ni modifica Git.
 
 **Actualizar** en General o Tareas vuelve a leer los archivos y muestra la hora de la consulta. Si pone **Mismas cifras** se ha completado la lectura y el recuento no ha cambiado. En estos proyectos se comprueba cada minuto mientras está visible una de esas vistas. Si falla la combinación se indica la vista local. Las marcas no reflejan código aún sin marcar ni garantizan verificaciones superadas.
+
+### Tareas hechas hoy
+
+En General, el ejemplo `✓ 410/600 · 190 pendientes · Hoy ≈+12` indica doce tareas que hoy están marcadas y que figuraban sin marcar o no existían al inicio del día. La barra colorea las anteriores en verde y el avance diario en cian. La resolución de cada segmento depende del ancho y el porcentaje corresponde al total. Una tarea reabierta se muestra aparte en Tareas si estaba marcada en la referencia y ahora está pendiente. Las eliminadas no se tratan como reabiertas.
+
+AgentForge compara identificadores T dentro de cada especificación. Cuenta una sola vez cada identificador. En la vista combinada las sesiones y worktrees de un mismo proyecto comparten la referencia. La vista local guarda una referencia distinta por carpeta para evitar mezclar ramas. Se conservan las huellas de los identificadores y sus estados en `%LOCALAPPDATA%\AgentForge\daily.sqlite`, sin descripciones. Se actualizan al leer las tareas, no se requiere un servicio a medianoche.
+
+La referencia preferida es la última lectura compatible de las 24 horas previas a medianoche local. Si la más reciente es de progreso.ps1 se buscan marcas posteriores en hasta 100 commits anteriores a medianoche. Es una reconstrucción aproximada que puede incluir otras ramas. **≈** avisa si la base se aleja más de un minuto de medianoche. Sin historial previo se cuentan los cambios desde la primera lectura. **—** indica que faltan datos o que todavía no se ha observado avance en un día parcial. Si el histórico solo contenía identificadores completados, la cantidad de tareas nuevas queda sin determinar. Los cambios intermedios entre dos lecturas no se pueden reconstruir con certeza.
 
 ### Primer recorrido
 

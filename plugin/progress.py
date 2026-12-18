@@ -120,5 +120,21 @@ def scan(cwd):
 
 
 if __name__=='__main__':
-    data=scan(Path(json.load(sys.stdin)['root']))
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    request=json.load(sys.stdin)
+    root=Path(request['root'])
+    local='local' in request
+    data={} if local else scan(root)
+    if local or 'specs' in data:
+        try:
+            from daily import measure
+            if local:
+                specs=[dict(name=name,phases=[dict(items=[dict(text=k,done=v) for k,v in tasks])])
+                       for name,tasks in request['local']]
+            else:
+                root=Path(git(root,'rev-parse','--path-format=absolute','--git-common-dir').decode().strip()).parent
+                specs=data['specs']
+            data['daily']=measure(root,specs,not local)
+        except Exception:
+            data['daily']=None
     print(json.dumps(data,separators=(',',':')))

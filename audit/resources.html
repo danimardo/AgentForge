@@ -72,6 +72,39 @@ if(r.diagnostics){
      }
      el(box,'strong',team.recommendation)
    }
+   const models=team?.models
+   if(models){
+     el(box,'h3','Modelos y esfuerzo')
+     const c=models.counts
+     el(box,'p',(c.classified||0)+' intentos clasificados · '+(c.unclassified||0)+' sin clasificar · '+(c.returned||0)+' devueltos o rechazados entre los clasificados')
+     if(!models.rows.length)el(box,'strong','Sin pares comparables. Registra tipo, tecnología, dificultad, riesgo y rondas de corrección. Mantén el modelo actual.')
+     else{
+       const goal=el(box,'select')
+       goal.setAttribute('aria-label','Prioridad de modelos de '+name)
+       for(const key of ['calidad','velocidad','ahorro'])el(goal,'option',key==='ahorro'?'Ahorro de tokens':key==='calidad'?'Calidad':'Velocidad').value=key
+       goal.value=priorities.get(name)||'calidad'
+       const cards=el(box,'div')
+       function choose(){
+         cards.replaceChildren()
+         for(const row of models.rows){
+           const card=el(cards,'article')
+           el(card,'strong',row.goals[goal.value]+' · confianza '+row.confidence)
+           el(card,'p',row.group+' · '+row.role+' · pico '+row.peak)
+           el(card,'p','A · '+row.a+' | B · '+row.b)
+           el(card,'small',row.local+' pares locales de '+row.n+' en '+row.projects+' proyectos')
+           table(card,['ms','Fallos','Rondas','Entrada','Lectura','Escritura 5m','Escritura 1h','Salida'],[row.delta.map(fmt)])
+         }
+       }
+       goal.onchange=()=>{priorities.set(name,goal.value);choose()}
+       choose()
+       el(box,'small','Medianas de B menos A. Valores negativos favorecen B. Los tokens no equivalen al precio. El selector solo cambia la recomendación.')
+     }
+   }
+   if(report.scripts?.length){
+     el(box,'h3','Controles repetidos')
+     for(const [family,groups,n] of report.scripts)el(box,'p',family+' · '+n+' ejecuciones correctas · '+groups+' grupos por rama y orden con 3 o más repeticiones.')
+     el(box,'small','Comprueba si un script puede lanzar y resumir estos controles sin IA. Conserva las validaciones y la revisión de fallos.')
+   }
    const ctx=team?.context
    if(ctx){
      el(box,'h3','Contexto · lecturas y mensajes')
@@ -121,7 +154,7 @@ el(a,'h2','Últimas órdenes terminadas')
 table(a,['Inicio local','Spec','Fase','Tipo','Espera','Duración','Salida'],r.recent.map(v=>[new Date(v.at*1000).toLocaleString('es-ES'),v.spec,v.phase,v.family,duration(v.wait),duration(v.duration),v.code]))
 }
 }
-const selected=new Map()
+const selected=new Map(),priorities=new Map()
 let id=0
 async function update(){const token=++id;try{const data=await (await fetch('/data/'+hours.value)).json();if(token===id)paint(data)}catch{msg.textContent='Sin conexión · los datos visibles pueden estar desactualizados';msg.className='warn'}}
 hours.onchange=update;document.querySelector('button').onclick=update;setInterval(()=>{if(!document.hidden)update()},10000);update()

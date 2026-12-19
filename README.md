@@ -20,6 +20,8 @@ Desde la raíz de AgentForge ejecuta `.\tools\Install-AgentForgeCli.ps1` una vez
 
 ## ¿Compensa usar varios agentes?
 
+El [comparador de modelos y esfuerzo](docs/MODELOS.md) permite priorizar calidad, velocidad o ahorro de tokens. Sus recomendaciones son informativas y requieren entregas comparables.
+
 El complemento incluye un [diagnóstico de lecturas compartidas y mensajes](docs/CONTEXTO.md) con propuestas de contexto por función.
 
 Consulta [Equipo en el panel local](http://127.0.0.1:18743/) y la [guía de comparación](docs/DIAGNOSTICO.md#equipo-y-paralelismo). El monitor separa tokens por función y concurrencia. Las estimaciones de tiempo requieren entregas aceptadas con trazas comparables.

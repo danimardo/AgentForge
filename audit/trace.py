@@ -20,6 +20,8 @@ REQUIRED = {
     "quality": "id run result",
 }
 OPTIONAL = {
+    "attempt": "technology work difficulty risk",
+    "decision": "rework",
     "run": "task number base parent model effort outcome start end provider",
     "request": " ".join(TOKENS)+" confidence",
     "check": "run",
@@ -39,7 +41,7 @@ def validate(event):
     for k, v in event.items():
         if v is None and k not in required:
             continue
-        if k in (*TOKENS, "number", "start", "end"):
+        if k in (*TOKENS, "rework", "number", "start", "end"):
             if type(v) is not int or v < int(k=="number"):
                 raise ValueError("Número inválido en "+k)
         elif k=="required":
@@ -47,6 +49,11 @@ def validate(event):
                 raise ValueError("Declara los controles requeridos")
         elif not isinstance(v,str) or not re.fullmatch(r"[\w./:@+-]{1,256}",v):
             raise ValueError("Identificador inválido en "+k)
+    if kind=="attempt":
+        from audit.models import KINDS, LEVELS, RISKS
+        for field,choices in (('work',KINDS),('difficulty',LEVELS),('risk',RISKS)):
+            if event.get(field) is not None and event[field] not in choices:
+                raise ValueError('Clasificación inválida en '+field)
     if event.get("base") and not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}",event["base"]):
         raise ValueError("Se requiere el hash completo")
     if event.get("task") and not re.fullmatch(r"T\d+|OM-\d{2}",event["task"]):
@@ -222,6 +229,8 @@ def analyze(events, database=None):
             missing.append("medición completa")
         results.append(dict(project=a["project"],spec=a["spec"],task=a["task"],number=a["number"],
             base=a["base"],closed_ms=end,decision=decision.get("result"),wall_ms=end-a["start"] if end is not None else None,
+            technology=a.get('technology'),work=a.get('work'),difficulty=a.get('difficulty'),
+            risk=a.get('risk'),rework=decision.get('rework'),required=a['required'],
             executions=sorted(executions,key=lambda r:r["ref"]),
             checks=[dict(name=c["name"], result=c["result"], run=reference(c.get("run")),
                          elapsed_ms=c["end"]-c["start"]) for c in sorted(checks[key],key=lambda c:c["id"])],

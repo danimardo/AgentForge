@@ -1,5 +1,7 @@
 # Estado y decisiones de AgentForge
 
+19 de diciembre de 2026 · [Comparador de modelos](MODELOS.md) en observación. Verificados el archivo privado de dos intentos aislados y el selector de prioridades con datos simulados. Falta evidencia de entregas comparables en producción. La clasificación sugerida por palabras clave requiere revisión. La carga del equipo y el orden de los ensayos pueden sesgar los resultados.
+
 [Contexto por función](CONTEXTO.md) en observación. Probados alias, rangos, retención, recuperación tras bloqueo de escritura y vista con datos simulados. Falta contrastar tamaños en uso real y validar calidad antes de aplicar cambios a los encargos.
 
 El [diagnóstico periódico](DIAGNOSTICO.md) está disponible en el observador local. El registro opcional de intentos se ha probado en un proyecto aislado. Ya existe un instalador reversible para guardias compatibles. Queda medir el coste en ejecuciones reales.

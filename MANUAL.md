@@ -511,6 +511,12 @@ La versión identifica el panel y sus utilidades. Para revisar una recomendació
 
 Consulta [cómo activar la captura, interpretar los tamaños y preparar encargos por función](docs/CONTEXTO.md). La sección aparece en Rendimiento cuando haya actividad compatible desde la recarga del complemento.
 
+## Elegir modelo y esfuerzo
+
+En [Rendimiento](http://127.0.0.1:18743/) elige el proyecto y busca **Modelos y esfuerzo**. Para empezar prueba 7 días. Si hay pares comparables, cambia la prioridad entre calidad, velocidad y ahorro de tokens. Los resultados son propuestas de ensayo. El selector no cambia las sesiones.
+
+La [guía de modelos y esfuerzo](docs/MODELOS.md) incluye el encargo para el coordinador, los comandos para clasificar y registrar intentos y los límites de la comparación. Los controles repetidos son candidatos a automatización, sin prescindir de la verificación.
+
 ## Comparar equipos
 
 Abre [Rendimiento](http://127.0.0.1:18743/), busca el proyecto y selecciona 24 horas o 7 días. En **Equipo** lee primero los tokens por función, después las peticiones solapadas y por último los pares aceptados. Si faltan pares, mantén la configuración. Para consultar la primera observación diaria usa `agentforge ask paralelismo --project MiProyecto --research`.

@@ -5,7 +5,7 @@ from statistics import median
 from datetime import datetime
 import json
 
-from audit import knowledge as k, context_usage
+from audit import knowledge as k, context_usage, models
 from audit.trace import intervals, TOKENS
 
 
@@ -64,7 +64,7 @@ def pairs(attempts):
             for peak,samples in sorted(diffs.items())]
 
 
-def observe(label,start,end,daily=False):
+def observe(label,start,end,daily=False,projects=()):
     path=k.folder()/'monitor.sqlite'
     data={}
     if path.exists():
@@ -73,12 +73,15 @@ def observe(label,start,end,daily=False):
             data=summarize((json.loads(r[0]) for r in rows),label,start*1000,end*1000)
             data['context']=context_usage.load(db,label,start,end)
     with closing(k.database()) as db:
-        past=db.execute("SELECT data FROM cuts WHERE source='trace/v1' AND at>=? AND at<?",
+        past=db.execute("SELECT data FROM cuts WHERE source='trace/v1' AND at>=? AND at<? ORDER BY at",
                         (start*10**9,end*10**9))
         # Include only closures in this window. Older archives lack closure timestamps.
         attempts=[a for raw, in past for a in json.loads(raw)['attempts']
-                  if a['project']==label and start*1000<=(a.get('closed_ms') or -1)<end*1000]
-        attempts=list({tuple(sorted(e['ref'] for e in a['executions'])):a for a in attempts}.values())
+                  if (a['project']==label or a['project'] in projects) and start*1000<=(a.get('closed_ms') or -1)<end*1000]
+        attempts=list({(a['project'],a['spec'],a['task'],a['base'],a['number'],
+                        tuple(sorted(e['ref'] for e in a['executions']))):a for a in attempts}.values())
+        data['models']=models.assess(attempts,label)
+        attempts=[a for a in attempts if a['project']==label]
         data['accepted']=sum(a['complete'] and a['decision']=='aceptado' for a in attempts)
         data['pairs']=pairs(attempts)
         data['incomplete']=len(attempts)-data['accepted']
@@ -102,10 +105,15 @@ def observe(label,start,end,daily=False):
                 body=(f"24 h hasta {datetime.fromtimestamp(end):%d/%m/%Y %H:%M}. "
                       f"{count} peticiones en el monitor. {data['accepted']} intentos aceptados con traza completa. "
                       f"{sum(p[1] for p in data['pairs'])} pares de referencia. "+data['recommendation'])
+                choices=data['models']['rows']
+                body+=f" Modelos y esfuerzo · {len(choices)} comparaciones entre perfiles."
+                if choices:
+                    first=choices[0]
+                    body+=f" {first['group']} · {first['role']} · A {first['a']} · B {first['b']}. {first['goals']['calidad']} según fallos y retrabajo en {first['n']} pares. Confianza {first['confidence']}."
                 if data.get('context'):
                     ctx=data['context']
                     body+=f" Contexto documental observado · {ctx['shared']} compartidos y {ctx['exclusive']} de un solo lector. Las relecturas no prueban desperdicio."
-                card=dict(id=name,project=label,state='observación',tags=['agentes','paralelismo','tokens'],
+                card=dict(id=name,project=label,state='observación',tags=['agentes','paralelismo','tokens','modelos'],
                           version_id=1,evidence=['cut:'+cut],body=body)
                 try:
                     with path.open('x',encoding='utf8') as out:

@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import sqlite3
 import time
-from audit import resources as res, attempts, teams
+from audit import resources as res, attempts, teams, models
 from plugin.monitor import folder
 
 WINDOWS={'30m':1800,'2h':7200,'24h':86400,'7d':604800,'30d':2592000}
@@ -85,7 +85,7 @@ def review(db,root,project,start,end):
     rows=list(db.execute("""SELECT * FROM runs WHERE project=? AND phase='verificacion'
                           AND at>=? AND at<? ORDER BY at,id""",(project,start,end)))
     data=dict(start=start,end=end,runs=len(rows),failed=sum(r['code']!=0 for r in rows),
-              families=summarize(db,rows),tests=attempts.summary(db,project,start,end),notes=[])
+              scripts=models.scripts(rows),families=summarize(db,rows),tests=attempts.summary(db,project,start,end),notes=[])
     if not rows:
         data['notes'].append('Sin verificaciones registradas en el periodo.')
         return data
@@ -163,14 +163,15 @@ def run(db,now=None,force=False):
     setup(db)
     now=int(time.time()) if now is None else now
     results={}
-    for root,label in list(db.execute('SELECT root,label FROM projects')):
+    registered=list(db.execute('SELECT root,label FROM projects'))
+    for root,label in registered:
         for period,seconds in WINDOWS.items():
             previous=db.execute('SELECT stamp FROM diagnostics WHERE project=? AND period=?',(label,period)).fetchone()
             if previous and not force and now-previous[0]<seconds:
                 continue
             data=review(db,root,label,now-seconds,now)
             try:
-                data['team']=teams.observe(label,now-seconds,now,period=='24h')
+                data['team']=teams.observe(label,now-seconds,now,period=='24h',{x[1] for x in registered})
             except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):
                 data['notes'].append('Datos de equipo no disponibles en este corte.')
             if period in ('7d','30d'):

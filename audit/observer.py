@@ -1,4 +1,4 @@
-"""Per-user sampler. Loopback GET only, no project mutations."""
+"""Per-user sampler. Loopback only, no project mutations."""
 import argparse
 import sqlite3
 import datetime as dt
@@ -10,7 +10,10 @@ import time
 
 from audit.resources import connect, register, report, ingest
 from plugin.monitor import folder
-from audit import diagnostics
+from audit import diagnostics, windows_features
+from audit.dashboard import Dashboard, effective
+from plugin import projects
+from audit.governor import Governor, LIMITS
 
 HOST, PORT = '127.0.0.1', 18743
 STOP = folder()/'pause-observer'
@@ -48,7 +51,14 @@ def period(db, hours):
     return report(db,end-hours*3600,end)
 
 
-def sample_loop(done):
+def sample_loop(done, web):
+    try:
+        sample(done, web)
+    finally:
+        web.governor.restore()
+
+
+def sample(done, web):
     import psutil as ps
     db = connect()
     proc = ps.Process()
@@ -63,8 +73,18 @@ def sample_loop(done):
         previous = now
         cpu = ps.cpu_percent()
         ram = ps.virtual_memory().percent
-        names = [(p.info['name'] or '').lower().removesuffix('.exe') for p in ps.process_iter(['name'])]
-        cargo,rust = names.count('cargo'),names.count('rustc')
+        candidates = []
+        for p in ps.process_iter(['name']):
+            name = (p.info['name'] or '').lower().removesuffix('.exe')
+            if name in ('cargo','rustc'):
+                try:
+                    current = ps.Process(p.pid)
+                    if current.name().lower().removesuffix('.exe') == name:
+                        candidates.append((current,name))
+                except ps.Error:
+                    pass
+        cargo = sum(name=='cargo' for _,name in candidates)
+        rust = len(candidates)-cargo
         try:
             counters = ps.disk_io_counters()
             size = counters.read_bytes+counters.write_bytes if counters else None
@@ -72,7 +92,15 @@ def sample_loop(done):
             size = None
         rate = round((size-disk)/elapsed/2**20,2) if size is not None and disk is not None and size>=disk else None
         disk = size
-        delay = 2 if rust or cargo else 5 if cpu>=75 else 10
+        config = web.dashboard.config
+        wall = time.time()
+        priorities = {label:effective(config,label,wall)['priority']
+                      for label, in db.execute('SELECT label FROM projects')}
+        web.governor.tick(db,cpu,ram,rate,candidates,web.mode,now,priorities)
+        web.load = cpu,ram,rate
+        errors = {label:count for label,(_,count) in web.dashboard.health.items()}
+        web.alerts.check(cpu,ram,errors,True)
+        delay = 2 if candidates or web.mode!='observe' or cpu>=75 or ram>=85 or (rate or 0)>=300 else 5
         try:
             with db:
                 db.execute('INSERT OR IGNORE INTO samples VALUES(?,?,?,?,?,?,?,?,?)',
@@ -93,19 +121,60 @@ class Local(BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
 
+    def state(self):
+        return dict(self.server.governor.status, requested=self.server.mode,
+                    alive=self.server.worker.is_alive())
+
+    def do_POST(self):
+        host = '%s:%s'%self.server.server_address
+        mode = self.path.removeprefix('/mode/')
+        if (self.headers.get('Host') != host or self.headers.get('Origin') != 'http://'+host
+                or self.headers.get('X-AgentForge') != ('settings' if self.path=='/settings' else 'mode')):
+            return self.send_error(403)
+        try:
+            if self.path=='/settings':
+                size = int(self.headers.get('Content-Length',0))
+                if not 0<size<=32768 or self.headers.get_content_type()!='application/json':
+                    return self.send_error(400)
+                data = json.loads(self.rfile.read(size))
+                self.server.dashboard.change(self.server.registry,data)
+            elif self.path.startswith('/mode/') and mode in LIMITS:
+                if not self.server.worker.is_alive():
+                    return self.send_error(503)
+                self.server.dashboard.save(mode=mode)
+                self.server.mode = mode
+            else:
+                return self.send_error(403)
+        except (ValueError,OSError,sqlite3.Error,RuntimeError) as exc:
+            body = str(exc).encode('utf8')
+            self.send_response(400)
+            self.send_header('Content-Type','text/plain; charset=utf-8')
+            self.send_header('Content-Length',str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        self.send_response(204)
+        self.end_headers()
+
     def do_GET(self):
         if self.headers.get('Host')!='%s:%s'%self.server.server_address:
             return self.send_error(403)
         if self.path=='/':
             body,kind = PAGE.read_bytes(),'text/html'
+        elif self.path == '/governor':
+            body,kind=json.dumps(self.state()).encode(),'application/json'
         elif self.path in ('/data/2','/data/24','/data/168'):
             db = connect()
             try:
                 data = period(db,int(self.path.split('/')[-1]))
+                dashboard = self.server.dashboard
+                data['settings'] = dashboard.settings(db)
                 for label,info in data['projects'].items():
+                    info['overview'] = dashboard.overview(label,info,time.time())
                     info['diagnostics']=diagnostics.latest(db,label)
                 data['analysis']=not (folder()/'pause-analysis').exists() and self.server.analyzer.is_alive()
                 data['sources']={k:v for k,v in self.server.sources.items() if k in data['projects']}
+                data['governor']=self.state()
                 data['sampling']=self.server.worker.is_alive()
                 body,kind=json.dumps(data).encode(),'application/json'
             finally:
@@ -130,21 +199,39 @@ def serve():
         web.timeout=.5
         db = connect()
         web.sources={}
-        web.worker=threading.Thread(target=sample_loop,args=(done,),daemon=True)
-        web.worker.start()
+        projects.schema(db)
+        web.registry = db
+        web.dashboard = Dashboard(folder()/'dashboard.json',done)
+        web.dashboard.remember(db)
+        web.mode = web.dashboard.config['mode']
+        web.load = None
+        web.alerts = windows_features.Alerts()
+        web.governor=Governor(psutil)
+        web.worker=threading.Thread(target=sample_loop,args=(done,web),daemon=False)
         diagnostics.setup(db)
         changed={}
         web.sources.update(refresh(db,changed))
+        web.dashboard.refresh_health(db,time.time())
         due=time.monotonic()+30
         web.analyzer=threading.Thread(target=diagnostics.background,args=(done,),daemon=True)
         web.analyzer.start()
+        web.worker.start()
         try:
             while not STOP.exists():
                 if time.monotonic()>=due:
                     if sum(p.stat().st_size for p in folder().glob('resources.sqlite*') if p.is_file())>=LIMIT:
                         raise SystemExit('Límite local alcanzado. Revisar almacenamiento.')
                     web.sources.update(refresh(db,changed))
+                    web.dashboard.remember(db)
+                    running = [r[0] for r in web.governor.status.get('rows',[])]
+                    web.dashboard.refresh_health(db,time.time(),running)
                     due=time.monotonic()+30
+                if not web.worker.is_alive():
+                    web.alerts.check(None,None,{},False)
+                elif web.load:
+                    cpu,ram,rate = web.load
+                    if cpu<80 and ram<85 and (rate or 0)<200:
+                        web.dashboard.scan(db)
                 web.handle_request()
         finally:
             done.set()
@@ -155,11 +242,39 @@ def serve():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action',choices=['add','list','refresh','report','serve','stop','remove','attempts','analyze','pause-analysis','resume-analysis'])
+    parser.add_argument('action',choices=['wait','add','list','refresh','report','serve','stop','remove','attempts','analyze','pause-analysis','resume-analysis'])
     parser.add_argument('root',nargs='?')
     parser.add_argument('--hours',type=int,default=2)
     parser.add_argument('--start',type=dt.datetime.fromisoformat)
     args = parser.parse_args()
+    if args.action=='wait':
+        import http.client
+        db = connect()
+        try:
+            labels = {Path(root):label for root,label in db.execute('SELECT root,label FROM projects')}
+        finally:
+            db.close()
+        cwd = Path.cwd().resolve()
+        label = args.root or next((labels[p] for p in (cwd,*cwd.parents) if p in labels),None)
+        if args.root and label not in labels.values():
+            raise SystemExit('Proyecto sin registrar')
+        deadline = time.monotonic()+120
+        while time.monotonic()<deadline:
+            conn = http.client.HTTPConnection(HOST,PORT,timeout=3)
+            try:
+                conn.request('GET','/governor')
+                state=json.load(conn.getresponse())
+            except (OSError,ValueError,http.client.HTTPException):
+                raise SystemExit('Observador no disponible')
+            finally:
+                conn.close()
+            if not state['alive'] or time.time()-state.get('at',0)>20:
+                raise SystemExit('Sin muestra reciente')
+            hold = label in state['holds'] if label and 'holds' in state else state['hold']
+            if state['requested']==state['mode'] and (state['mode']=='observe' or not hold):
+                return
+            time.sleep(2)
+        raise SystemExit('Carga sostenida, tarea aplazada')
     if args.action=='attempts':
         import sys
         from audit import attempts

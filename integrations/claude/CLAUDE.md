@@ -7,3 +7,5 @@ python -I -X utf8 F:\Apps\AgentForge\agentforge.py ask "pruebas" --project Proye
 ```
 
 Conserva los identificadores aplicados. En las siguientes consultas omite los ya recibidos con `--skip AF-CALIDAD`. No propagues el historial completo al delegar. Si no está instalado, continúa con el arnés del proyecto. Las hipótesis de investigación no autorizan cambios.
+
+Antes de una tarea pesada, si está disponible el observador local, consulta `python -I F:\Apps\AgentForge\agentforge.py resources wait 'ProjectLabel'`. Sustituye la etiqueta por la del proyecto; puedes omitirla para usar la carpeta actual. Si devuelve error, no lances automáticamente la tarea pesada. Mantén las guardias y verificaciones existentes del proyecto.

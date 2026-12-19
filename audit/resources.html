@@ -6,32 +6,120 @@ header,.grid{display:flex;flex-wrap:wrap;gap:14px;align-items:center}header{just
 article,select,button{background:#14263a;color:inherit;border:1px solid #2a4359;border-radius:12px;padding:14px;font:inherit}
 article{flex:1 1 175px}section{margin-top:24px;padding-top:12px;border-top:1px solid #36506b;overflow:auto}
 h1{margin:0;font-size:clamp(24px,4vw,40px)}h2{font-size:21px;color:#72e5d3;margin:10px 0}b{display:block;font-size:25px}p,small,th{color:#abc1d5}progress{width:100%;accent-color:#65dfce}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:9px;border-bottom:1px solid #243b52;white-space:nowrap}strong,.warn{color:#ffbf78}canvas{width:100%;height:110px;background:#102034;border-radius:10px}button{cursor:pointer}button:hover{border-color:#72e5d3}
+
+input,textarea{background:#14263a;color:inherit;border:1px solid #2a4359;border-radius:8px;padding:8px;font:inherit}
+button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #72e5d3;outline-offset:3px}
+#policy .scroll{max-height:270px}summary{cursor:pointer}#overview{margin-top:24px}.project-nav{margin-top:24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;min-width:0}#tabs button,#inactive-list button{max-width:100%;overflow-wrap:anywhere}.project-nav button,.compact button,.compact select,th button{padding:5px 8px;border-radius:7px}
+[role=tab][aria-selected=true]{border-color:#72e5d3;background:#244052}
+.dot{display:inline-block;width:.65em;height:.65em;margin-right:.45em;border-radius:50%;background:#a0b0c1}
+.dot[data-status=green]{background:#72e5d3}.dot[data-status=orange]{background:#fbb87a}
+.dot[data-status=gray]{background:#a9bace}.dot[data-status=red]{background:#f99d9d}
+#inactive{position:relative}summary{cursor:pointer;color:#abc1d5}
+#inactive-list{position:absolute;z-index:2;right:0;width:max-content;max-width:min(420px,85vw);max-height:300px;overflow:auto;background:#14263a;border:1px solid #2a4359;border-radius:10px;padding:8px;box-shadow:0 12px 30px #0007}
+#inactive-list div{margin:4px 0}
+#project-panel{margin-top:10px}.compact{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.project-name{text-align:left}.link-button{color:#72e5d3;background:transparent;border-color:transparent;padding:5px 8px}
+th button{color:inherit;background:transparent;border-color:transparent;font-weight:600;text-align:left}
+tfoot{font-weight:600}.scroll{overflow:auto}.countdown{font-variant-numeric:tabular-nums;color:#abc1d5}
+.settings-form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:760px;margin:12px 0}.settings-form textarea{width:100%;resize:vertical}
+.settings-list{max-height:300px;overflow:auto;scrollbar-gutter:stable;padding-right:10px}
+.settings-entry{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #243b52}
+.settings-entry div:first-child{min-width:0;overflow-wrap:anywhere}.settings-entry p{margin:0}
+#mode-help{display:block}
+@media(max-width:600px){body{padding:16px}.settings-entry{align-items:flex-start;flex-direction:column}#inactive-list{position:static;width:auto;max-width:100%}}
 </style>
 <header><div><h2>AGENTFORGE / LOCAL</h2><h1>Rendimiento del equipo</h1></div><div><select aria-label="Periodo" id="hours"><option value="2">Últimas 2 h</option><option value="24">Últimas 24 h</option><option value="168">Últimos 7 días</option></select> <button id="refresh">Actualizar</button></div></header>
-<p id="status" role="status">Conectando…</p><main></main>
+<p id="status" role="status">Conectando…</p><article>
+<div class="grid"><h2>Gestión de recursos</h2>
+<select id="mode" aria-label="Modo de recursos">
+<option value="observe">Observación</option><option value="max">Máximo rendimiento</option>
+<option value="balanced">Equilibrado</option><option value="interactive">Interactivo</option>
+<option value="conservative">Conservador</option></select>
+<button id="apply">Aplicar modo</button></div>
+<small id="mode-help">Solo Cargo y rustc de agentes en proyectos registrados. La espera requiere resources wait. El modo elegido se conserva al reiniciar.</small>
+<div id="policy" aria-live="polite"></div></article>
+<main>
+<div id="overview"></div>
+<nav class="project-nav" aria-label="Vistas de proyectos">
+<div id="tabs" role="tablist" aria-label="Proyectos"></div>
+<details id="inactive" hidden><summary title="Proyectos sin actividad durante 14 días">Inactivos</summary><div id="inactive-list"></div></details>
+<button id="settings-toggle" type="button" aria-controls="settings-panel" aria-expanded="false">Configuración</button>
+</nav>
+<section id="settings-panel" aria-label="Configuración" hidden></section>
+<p id="project-notice" role="status" hidden></p>
+<section id="project-panel" role="tabpanel"></section>
+</main>
 <script>
-const main=document.querySelector('main'),msg=document.querySelector('#status'),hours=document.querySelector('select')
+const overview=document.querySelector('#overview'),msg=document.querySelector('#status'),hours=document.querySelector('#hours')
+const panel=document.querySelector('#project-panel'),tabs=document.querySelector('#tabs')
+const inactive=document.querySelector('#inactive'),inactiveList=document.querySelector('#inactive-list')
+const settings=document.querySelector('#settings-panel'),settingsToggle=document.querySelector('#settings-toggle')
+const notice=document.querySelector('#project-notice')
 function el(parent,tag,value,cls){const node=document.createElement(tag);if(cls)node.className=cls;if(value!=null)node.textContent=value;parent.append(node);return node}
 const fmt=v=>v==null?'—':v.toLocaleString('es-ES')
 const duration=s=>Math.floor(s/60)+' min '+s%60+' s'
 function tile(g,title,val,n){const a=el(g,'article');el(a,'small',title);el(a,'b',val);if(n!=null){const bar=el(a,'progress');bar.max=100;bar.value=n;bar.setAttribute('aria-label',title)}}
-function table(g,labels,rows){const t=el(g,'table');for(const [i,row] of [labels,...rows].entries()){const tr=el(t,'tr');for(const v of row)el(tr,i?'td':'th',v)}}
-function paint(d){
-main.replaceChildren()
+function table(g,labels,rows){const t=el(el(g,'div',null,'scroll'),'table');for(const [i,row] of [labels,...rows].entries()){const tr=el(t,'tr');for(const v of row)el(tr,i?'td':'th',v)}}
+const mode=document.querySelector('#mode'),policy=document.querySelector('#policy'),apply=document.querySelector('#apply')
+let editing=false
+mode.onchange=()=>{editing=true}
+apply.onclick=async()=>{
+ apply.disabled=true
+ try{
+  const response=await fetch('/mode/'+mode.value,{method:'POST',headers:{'X-AgentForge':'mode'}})
+  if(!response.ok)throw Error()
+  editing=false
+  await update()
+ }catch{policy.textContent='No se pudo confirmar el cambio. Actualiza la lectura.'}
+ finally{apply.disabled=false}
+}
+function paint(d,force){
+const r=d.governor
+const processesOpen=policy.querySelector('details')?.open
+const processScroll=policy.querySelector('.scroll')?.scrollTop||0
+policy.replaceChildren()
+if(r){
+ if(!editing)mode.value=r.requested
+ const label=Array.from(mode.options).find(o=>o.value===r.mode)?.textContent
+ el(policy,'p',!r.alive?'Regulación detenida':r.mode!==r.requested?'Cambio pendiente de la próxima lectura':[
+ label,r.pressure?'CPU sostenida · bajar prioridad':'Sin reducción por CPU',
+ r.hold?(r.mode==='observe'?'Simular espera':'Aplazar inicio')+' por '+r.reasons.join(', '):'Inicio libre'
+ ].join(' · '))
+ if(r.holds?.length)el(policy,'small','Proyectos en espera · '+r.holds.join(', '))
+ if(r.supported===false)el(policy,'p','Cambio de prioridad disponible solo en Windows','warn')
+ if(r.errors||r.pending)el(policy,'p','Procesos sin acceso o con error '+r.errors+' · Restauraciones pendientes '+r.pending,'warn')
+ if(r.rows?.length){
+  const processes=el(policy,'details')
+  processes.open=!!processesOpen
+  el(processes,'summary','Procesos identificados · '+r.rows.length)
+  table(processes,['Proyecto','Proceso','PID','Prioridad'],r.rows)
+  processes.querySelector('.scroll').scrollTop=processScroll
+ }
+ else el(policy,'small','Sin compilaciones identificadas en esta lectura')
+}
+overview.replaceChildren()
 const s=d.latest,age=s?Math.round(Date.now()/1000-s.at):null
-msg.textContent='Solo observación · '+(d.sampling?'':'Muestreo detenido · ')+(s?'Última lectura hace '+age+' s':'Esperando la primera muestra')
+msg.textContent=(d.sampling?'':'Muestreo detenido · ')+(s?'Última lectura hace '+age+' s':'Esperando la primera muestra')
 msg.className=!d.sampling||age>30?'warn':''
 if(s){
-const g=el(main,'div',null,'grid')
+const g=el(overview,'div',null,'grid')
 tile(g,'CPU',s.cpu+' %',s.cpu);tile(g,'RAM',s.ram+' %',s.ram);tile(g,'Disco · lectura + escritura',fmt(s.io)+' MiB/s');tile(g,'Cargo / rustc',s.cargo+' / '+s.rust)
-el(main,'p','CPU en las últimas '+d.series.length+' muestras · 0 a 100 %')
-const c=el(main,'canvas');c.width=1100;c.height=110;const ctx=c.getContext('2d')
+el(overview,'p','CPU en las últimas '+d.series.length+' muestras · 0 a 100 %')
+const c=el(overview,'canvas');c.setAttribute('role','img');c.setAttribute('aria-label','Historial reciente de uso de CPU');c.width=1100;c.height=110;const ctx=c.getContext('2d')
 d.series.forEach((v,i)=>{const w=c.width/d.series.length;ctx.fillStyle=v.cpu>=90?'#ffbf78':'#54cbbb';ctx.fillRect(w*i,110-v.cpu,w*.85,v.cpu)})
-el(main,'small','Observador · '+s.own+' % CPU · '+s.mb+' MiB RAM. Las barras tienen intervalos variables.')
+el(overview,'small','Observador · '+s.own+' % CPU · '+s.mb+' MiB RAM. Las barras tienen intervalos variables.')
 }
-if(d.analysis!==undefined)el(main,'p',d.analysis?'Análisis local activo · sin llamadas a modelos':'Análisis periódico pausado o detenido')
-for(const [name,r] of Object.entries(d.projects)){
-const a=el(main,'section');el(a,'h2',name)
+if(d.analysis!==undefined)el(overview,'p',d.analysis?'Análisis local activo · sin llamadas a modelos':'Análisis periódico pausado o detenido')
+current=d
+if(activeTab!==SUMMARY && !Object.hasOwn(d.projects,activeTab))activeTab=SUMMARY
+if(force || !inactiveList.contains(document.activeElement))drawNavigation()
+const focused=document.activeElement
+if(force || !panel.contains(focused) || focused.tagName!=='SELECT')redraw(panel,drawPanel)
+if(!settings.hidden && (force || !settings.contains(focused) || !focused.matches('textarea,input[type=search]')))redraw(settings,drawSettings)
+updateTimers()
+}
+function projectDetail(a,name,r,d){
 if(r.diagnostics){
  const controls=el(a,'div',null,'grid')
  el(controls,'strong','Diagnóstico periódico')
@@ -40,7 +128,8 @@ if(r.diagnostics){
  const box=el(a,'div')
  const labels={'30m':'30 minutos','2h':'2 horas','24h':'24 horas','7d':'7 días','30d':'30 días'}
  for(const key of Object.keys(labels))if(r.diagnostics[key])select.add(new Option(labels[key],key))
- select.value=selected.get(name)||'24h'
+ select.value=preference('diagnostic',hours.value==='168'?'7d':hours.value+'h')
+ if(!select.value)select.selectedIndex=0
  function detail(){
    box.replaceChildren()
    const report=r.diagnostics[select.value]
@@ -82,7 +171,7 @@ if(r.diagnostics){
        const goal=el(box,'select')
        goal.setAttribute('aria-label','Prioridad de modelos de '+name)
        for(const key of ['calidad','velocidad','ahorro'])el(goal,'option',key==='ahorro'?'Ahorro de tokens':key==='calidad'?'Calidad':'Velocidad').value=key
-       goal.value=priorities.get(name)||'calidad'
+       goal.value=preference('models:'+name,'calidad')
        const cards=el(box,'div')
        function choose(){
          cards.replaceChildren()
@@ -95,7 +184,7 @@ if(r.diagnostics){
            table(card,['ms','Fallos','Rondas','Entrada','Lectura','Escritura 5m','Escritura 1h','Salida'],[row.delta.map(fmt)])
          }
        }
-       goal.onchange=()=>{priorities.set(name,goal.value);choose()}
+       goal.onchange=()=>{remember('models:'+name,goal.value);choose()}
        choose()
        el(box,'small','Medianas de B menos A. Valores negativos favorecen B. Los tokens no equivalen al precio. El selector solo cambia la recomendación.')
      }
@@ -124,11 +213,11 @@ if(r.diagnostics){
    for(const [cause,n] of Object.entries(report.contexts||{}))el(box,'strong','Playwright · '+cause+' · '+n+' contextos asociados por hora')
    for(const note of report.notes)el(box,'p',note)
  }
- select.onchange=()=>{selected.set(name,select.value);detail()}
+ select.onchange=()=>{remember('diagnostic',select.value);detail()}
  detail()
  el(a,'h2','Actividad en la ventana principal')
 }
-const source=d.sources[name]
+const source=d.sources?.[name]
 if(!r.runs) el(a,'p',source?.status==='ok'?'Sin órdenes de Cargo registradas en este periodo.':'Sin registro compatible de Cargo. La actividad del proyecto puede continuar.')
 else {
 if(source&&source.status!=='ok')el(a,'strong',source.status+' · histórico local')
@@ -149,13 +238,371 @@ el(a,'h2','Peticiones registradas por Claude Code')
 table(a,['Grupo','Peticiones','Entrada','Salida','Lectura caché','Escritura caché'],Object.entries(r.tokens).map(([k,v])=>[k,v.calls,...['input','output','cache','written'].map(m=>v[m+'_n']===v.calls?fmt(v[m]):'—')]))
 el(a,'p','Por nombre de proyecto y fin de petición. El principal también implementa. La caché no mide tokens desperdiciados.')
 }
-if(!r.recent.length)continue
+if(!r.recent.length)return
 el(a,'h2','Últimas órdenes terminadas')
 table(a,['Inicio local','Spec','Fase','Tipo','Espera','Duración','Salida'],r.recent.map(v=>[new Date(v.at*1000).toLocaleString('es-ES'),v.spec,v.phase,v.family,duration(v.wait),duration(v.duration),v.code]))
 }
+const SUMMARY=null
+const emptyOverview={status:'gray',last:null,inactive:false,pinned:false,priority:'normal',expires:null,tokens:null,calls:0,failures:0}
+const statuses={
+ green:'Actividad reciente',
+ orange:'Incidencia sin resolución verificada',
+ red:'Fallos repetidos pendientes',
+ gray:'Sin actividad reciente'
 }
-const selected=new Map(),priorities=new Map()
+const statusOrder={red:0,orange:1,green:2,gray:3}
+const priorityLabels={normal:'Normal',preferred:'Preferente',background:'Segundo plano'}
+function preference(key,fallback){
+ try{return localStorage.getItem('agentforge.resources.'+key)??fallback}catch{return fallback}
+}
+function remember(key,value){
+ try{
+  if(value===null)localStorage.removeItem('agentforge.resources.'+key)
+  else localStorage.setItem('agentforge.resources.'+key,value)
+ }catch{}
+}
+let activeTab=preference('project',SUMMARY),current=null,rootsDirty=false,busy=false
+const drafts=new Map()
+const sorting={key:'name',direction:1}
+function redraw(region,render){
+ const controls='button,select,input,textarea,[tabindex]'
+ const active=document.activeElement
+ const scroll=Array.from(region.querySelectorAll('.scroll'),node=>[node.scrollLeft,node.scrollTop])
+ const key=node=>node.id||node.dataset.sort||node.getAttribute('aria-label')||node.textContent
+ const focused=region.contains(active)&&active.matches(controls)?key(active):null
+ render()
+ region.querySelectorAll('.scroll').forEach((node,index)=>{if(scroll[index])node.scrollTo(...scroll[index])})
+ if(focused)Array.from(region.querySelectorAll(controls)).find(node=>key(node)===focused)?.focus({preventScroll:true})
+}
+const date=seconds=>seconds==null?'—':new Date(seconds*1000).toLocaleString('es-ES')
+const projectInfo=(name,d=current)=>d.projects[name]?.overview??emptyOverview
+function button(parent,label,callback,cls){
+ const control=el(parent,'button',label,cls)
+ control.type='button'
+ control.onclick=callback
+ return control
+}
+function showNotice(message='',warning=false){
+ notice.hidden=!message
+ notice.className=warning?'warn':''
+ notice.textContent=message
+}
+async function configure(payload,success){
+ if(busy)return false
+ busy=true
+ showNotice()
+ try{
+  const response=await fetch('/settings',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','X-AgentForge':'settings'},
+   body:JSON.stringify(payload)
+  })
+  if(!response.ok){
+   const reason=response.headers.get('Content-Type')?.startsWith('text/plain')?(await response.text()).trim():''
+   throw Error(reason||'No se pudo aplicar el cambio.')
+  }
+  if(payload.action==='roots')rootsDirty=false
+  if(payload.action==='priority')drafts.delete(payload.project)
+  if(payload.action==='reset')drafts.clear()
+  showNotice(success)
+  await update(true)
+  return true
+ }catch(error){
+  showNotice(error.message||'No se pudo aplicar el cambio.',true)
+  return false
+ }finally{busy=false}
+}
+function statusDot(parent,status,accessible=false){
+ const dot=el(parent,'span',null,'dot')
+ dot.dataset.status=status
+ if(accessible){
+  dot.setAttribute('role','img')
+  dot.setAttribute('aria-label',statuses[status])
+  dot.title=statuses[status]
+ }else dot.setAttribute('aria-hidden','true')
+ return dot
+}
+function changeTab(name){
+ activeTab=name
+ remember('project',name)
+ inactive.open=false
+ drawNavigation()
+ drawPanel()
+ tabs.querySelector('[aria-selected=true]')?.focus()
+ updateTimers()
+}
+function drawNavigation(){
+ const focused=tabs.contains(document.activeElement)
+ tabs.replaceChildren()
+ const names=Object.keys(current.projects)
+ const hidden=names.filter(name=>{
+  const r=projectInfo(name)
+  return r.inactive && !r.pinned && name!==activeTab
+ })
+ const visible=[SUMMARY,...names.filter(name=>!hidden.includes(name))]
+ visible.forEach((name,index)=>{
+  const selected=name===activeTab
+  const tab=button(tabs,null,()=>changeTab(name))
+  tab.id='project-tab-'+index
+  tab.setAttribute('role','tab')
+  tab.setAttribute('aria-controls',panel.id)
+  tab.setAttribute('aria-selected',selected)
+  tab.tabIndex=selected?0:-1
+  if(name!==SUMMARY)statusDot(tab,projectInfo(name).status,true)
+  el(tab,'span',name??'Resumen')
+  tab.onkeydown=event=>{
+   const indices={Home:0,End:visible.length-1,ArrowLeft:(index-1+visible.length)%visible.length,ArrowRight:(index+1)%visible.length}
+   if(!Object.hasOwn(indices,event.key))return
+   event.preventDefault()
+   changeTab(visible[indices[event.key]])
+  }
+  if(selected)panel.setAttribute('aria-labelledby',tab.id)
+ })
+ if(focused)tabs.querySelector('[aria-selected=true]')?.focus({preventScroll:true})
+ inactive.hidden=!hidden.length
+ if(inactive.hidden)inactive.open=false
+ inactiveList.replaceChildren()
+ for(const name of hidden){
+  const line=el(inactiveList,'div',null,'compact')
+  const open=button(line,null,()=>changeTab(name))
+  statusDot(open,projectInfo(name).status,true)
+  el(open,'span',name)
+  pinControl(line,name)
+ }
+}
+function pinControl(parent,name){
+ const {pinned}=projectInfo(name)
+ const control=button(parent,pinned?'Desfijar':'Fijar',()=>configure({
+  action:'pin',project:name,pinned:!pinned
+ },pinned?'Proyecto desfijado.':'Proyecto fijado.'))
+ control.setAttribute('aria-label',(pinned?'Desfijar ':'Fijar ')+name)
+}
+function priorityControl(parent,name){
+ const r=projectInfo(name)
+ const line=el(parent,'div',null,'compact')
+ const choice=el(line,'select'),lifetime=el(line,'select')
+ choice.setAttribute('aria-label','Prioridad de '+name)
+ lifetime.setAttribute('aria-label','Duración de la prioridad de '+name)
+ for(const [key,label] of Object.entries(priorityLabels))choice.add(new Option(label,key))
+ for(const n of [1,2,4,8,0])lifetime.add(new Option(n?n+' h':'Permanente',String(n)))
+ const draft=drafts.get(name)
+ choice.value=draft?.priority??r.priority
+ lifetime.value=draft?.hours??'4'
+ lifetime.disabled=choice.value==='normal'
+ choice.onchange=lifetime.onchange=()=>{
+  lifetime.disabled=choice.value==='normal'
+  drafts.set(name,{priority:choice.value,hours:lifetime.value})
+ }
+ const action=button(line,'Aplicar',()=>configure({
+  action:'priority',project:name,priority:choice.value,hours:choice.value==='normal'?0:Number(lifetime.value)
+ },'Prioridad de '+name+' actualizada.'))
+ action.setAttribute('aria-label','Aplicar prioridad de '+name)
+ if(r.priority!=='normal'){
+  const timer=el(parent,'small',priorityLabels[r.priority]+' · permanente','countdown')
+  if(r.expires!=null){
+   timer.dataset.expires=r.expires
+   timer.dataset.priority=priorityLabels[r.priority]
+  }
+ }
+}
+function updateTimers(){
+ const now=Date.now()/1000
+ for(const timer of panel.querySelectorAll('[data-expires]')){
+  const left=Math.max(0,Math.ceil(Number(timer.dataset.expires)-now))
+  const remaining=left>=3600?Math.floor(left/3600)+' h '+Math.floor(left%3600/60)+' min':duration(left)
+  timer.textContent=left?timer.dataset.priority+' · '+remaining:'Normal · plazo agotado'
+ }
+}
+function drawPanel(){
+ panel.replaceChildren()
+ const controls=el(panel,'div',null,'compact')
+ if(Object.keys(current.projects).length){
+  button(controls,'Restablecer todas a normal',()=>configure({action:'reset'},'Todas las prioridades volvieron a normal.'))
+  if(Object.keys(current.projects).every(name=>projectInfo(name).priority==='preferred')){
+   el(panel,'p','Todos los proyectos tienen prioridad preferente. Ninguno tiene preferencia sobre los demás.','warn')
+  }
+ }
+ if(activeTab===SUMMARY){
+  drawSummary(panel)
+  return
+ }
+ el(panel,'h2',activeTab)
+ const line=el(panel,'div',null,'compact')
+ statusDot(line,projectInfo(activeTab).status)
+ el(line,'span',statuses[projectInfo(activeTab).status])
+ pinControl(line,activeTab)
+ priorityControl(panel,activeTab)
+ projectDetail(panel,activeTab,current.projects[activeTab],current)
+}
+const columns=[
+ ['name','Proyecto'],['status','Estado'],['tokens','Tokens'],['calls','Peticiones'],
+ ['failures','Fallos'],['last','Última actividad']
+]
+function drawSummary(parent){
+ el(parent,'h2','Resumen de proyectos')
+ const names=Object.keys(current.projects)
+ if(!names.length){
+  el(parent,'p','Aún no hay proyectos monitorizados.')
+  return
+ }
+ const scroll=el(parent,'div',null,'scroll')
+ const t=el(scroll,'table')
+ const top=el(el(t,'thead'),'tr')
+ function sortValue(name){
+  const r=projectInfo(name)
+  if(sorting.key==='name')return name
+  if(sorting.key==='status')return statusOrder[r.status]
+  return r[sorting.key]
+ }
+ const ordered=[...names].sort((a,b)=>{
+  const x=sortValue(a),y=sortValue(b)
+  if(x==null || y==null)return (x==null)-(y==null)||a.localeCompare(b,'es')
+  return sorting.direction*(typeof x==='string'?x.localeCompare(y,'es'):x-y)||a.localeCompare(b,'es')
+ })
+ for(const [key,label] of columns){
+  const th=el(top,'th')
+  th.scope='col'
+  const sorted=sorting.key===key
+  if(sorted)th.setAttribute('aria-sort',sorting.direction===1?'ascending':'descending')
+  const control=button(th,label+(sorted?(sorting.direction===1?' ↑':' ↓'):''),()=>{
+   sorting.direction=sorted?-sorting.direction:key==='name'||key==='status'?1:-1
+   sorting.key=key
+   drawPanel()
+   panel.querySelector('[data-sort='+key+']')?.focus()
+   updateTimers()
+  })
+  control.dataset.sort=key
+ }
+ el(top,'th','Prioridad').scope='col'
+ const body=el(t,'tbody')
+ for(const name of ordered){
+  const r=projectInfo(name)
+  const row=el(body,'tr')
+  const label=el(row,'th')
+  label.scope='row'
+  button(label,name,()=>changeTab(name),'link-button project-name')
+  const status=el(row,'td')
+  statusDot(status,r.status)
+  el(status,'span',statuses[r.status])
+  for(const key of ['tokens','calls','failures'])el(row,'td',fmt(r[key]))
+  el(row,'td',date(r.last))
+  priorityControl(el(row,'td'),name)
+ }
+ const total=el(el(t,'tfoot'),'tr')
+ el(total,'th','Total').scope='row'
+ el(total,'td','')
+ for(const key of ['tokens','calls','failures']){
+  const values=names.map(name=>projectInfo(name)[key]).filter(v=>v!=null)
+  const partial=values.length>0&&values.length<names.length
+  el(total,'td',fmt(values.length?values.reduce((sum,n)=>sum+n,0):null)+(partial?'¹':''))
+ }
+ el(total,'td',date(Math.max(...names.map(name=>projectInfo(name).last??0))||null))
+ el(total,'td')
+ el(parent,'small','Tokens de entrada y salida registrados, sin caché. Los fallos corresponden a órdenes de verificación. La última actividad abarca todo el historial.')
+ if(names.some(name=>projectInfo(name).tokens==null)&&names.some(name=>projectInfo(name).tokens!=null)){
+  el(parent,'p','¹ Total de los proyectos con datos de tokens.')
+ }
+}
+function drawSettings(){
+ const state=current.settings
+ settings.replaceChildren()
+ el(settings,'h2','Configuración de proyectos')
+ if(!state){
+  el(settings,'p','Configuración no disponible.')
+  return
+ }
+ const form=el(settings,'div',null,'settings-form')
+ const label=el(form,'label','Carpetas donde buscar proyectos · una ruta por línea')
+ label.htmlFor='roots'
+ const roots=el(form,'textarea')
+ roots.id='roots'
+ roots.rows=4
+ roots.spellcheck=false
+ roots.value=rootsDirty?rootsDraft:state.roots.join('\n')
+ roots.oninput=()=>{rootsDirty=true;rootsDraft=roots.value}
+ const actions=el(form,'div',null,'compact')
+ button(actions,'Guardar carpetas',()=>configure({action:'roots',roots:roots.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)},'Carpetas guardadas.'))
+ const scan=button(actions,state.scanning?'Buscando…':'Buscar ahora',()=>configure({action:'scan'},'Búsqueda solicitada.'))
+ scan.disabled=state.scanning
+ const startup=el(form,'label')
+ const toggle=el(startup,'input')
+ toggle.type='checkbox'
+ toggle.checked=state.startup
+ toggle.onchange=async()=>{
+  toggle.disabled=true
+  if(!await configure({action:'startup',enabled:toggle.checked},'Inicio automático actualizado.'))toggle.checked=state.startup
+  toggle.disabled=false
+ }
+ startup.append(' Iniciar el observador al iniciar sesión')
+ if(state.scanned!=null)el(form,'small','Última búsqueda · '+date(state.scanned))
+ else if(!state.scanning)el(form,'small','La búsqueda automática espera a que baje la carga del equipo.')
+ if(state.warning)el(form,'p',state.warning,'warn')
+ const name=el(settings,'label','Filtrar proyectos por ruta')
+ name.htmlFor='filter-paths'
+ const filter=el(settings,'input')
+ filter.id='filter-paths'
+ filter.type='search'
+ filter.value=settingsFilter
+ const lists=[
+  ['Proyectos encontrados',state.candidates,[['Monitorizar','monitor'],['Ignorar','ignore']]],
+  ['Proyectos ignorados',state.ignored,[['Restaurar','restore']]]
+ ].map(([title,paths,controls],index)=>{
+  const heading=el(settings,'h3')
+  heading.id='discovery-list-'+index
+  const list=el(settings,'div',null,'settings-list scroll')
+  list.setAttribute('role','region')
+  list.id=heading.id+'-region'
+  list.setAttribute('aria-labelledby',heading.id)
+  return {heading,list,title,paths,controls}
+ })
+ function drawLists(){
+  const query=settingsFilter.trim().toLocaleLowerCase('es-ES')
+  for(const {heading,list,title,paths,controls} of lists){
+   const visible=paths.filter(path=>path.toLocaleLowerCase('es-ES').includes(query))
+   heading.textContent=title+' ('+(query?visible.length+' de ':'')+paths.length+')'
+   list.replaceChildren()
+   list.tabIndex=visible.length>4?0:-1
+   if(!visible.length)el(list,'p',paths.length?'Ninguna ruta coincide.':'Ninguno.')
+   for(const path of visible){
+    const entry=el(list,'div',null,'settings-entry')
+    el(el(entry,'div'),'p',path)
+    const actions=el(entry,'div',null,'compact')
+    for(const [label,action] of controls){
+     const control=button(actions,label,()=>configure({action,path},'Lista de proyectos actualizada.'))
+     control.setAttribute('aria-label',label+' '+path)
+    }
+   }
+  }
+ }
+ filter.oninput=()=>{settingsFilter=filter.value;drawLists()}
+ drawLists()
+}
+let rootsDraft='',settingsFilter=''
+settingsToggle.onclick=()=>{
+ settings.hidden=!settings.hidden
+ settingsToggle.setAttribute('aria-expanded',!settings.hidden)
+ if(!settings.hidden&&current)drawSettings()
+}
+
 let id=0
-async function update(){const token=++id;try{const data=await (await fetch('/data/'+hours.value)).json();if(token===id)paint(data)}catch{msg.textContent='Sin conexión · los datos visibles pueden estar desactualizados';msg.className='warn'}}
-hours.onchange=update;document.querySelector('button').onclick=update;setInterval(()=>{if(!document.hidden)update()},10000);update()
+async function update(force=false){
+ const token=++id
+ try{
+  const response=await fetch('/data/'+hours.value)
+  if(!response.ok)throw Error()
+  const data=await response.json()
+  if(token===id)paint(data,force)
+ }catch{
+  if(token!==id)return
+  msg.textContent='Sin conexión · los datos visibles pueden estar desactualizados'
+  msg.className='warn'
+ }
+}
+hours.value=preference('period','2')
+if(!hours.value)hours.value='2'
+hours.onchange=()=>{remember('period',hours.value);remember('diagnostic',null);update(true)}
+document.querySelector('#refresh').onclick=()=>update(true)
+setInterval(()=>{if(!document.hidden)update()},10000)
+setInterval(updateTimers,1000)
+update(true)
 </script></html>

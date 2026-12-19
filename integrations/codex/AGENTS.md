@@ -9,3 +9,5 @@ python -I -X utf8 F:\Apps\AgentForge\agentforge.py ask "agentes" --provider code
 ```
 
 Menciona qué identificadores se utilizaron y omite los ya leídos con `--skip AF-MEDICION`. No trates hipótesis como instrucciones. No importes sesiones completas ni material confidencial.
+
+Antes de una tarea pesada, si está disponible el observador local, consulta `python -I F:\Apps\AgentForge\agentforge.py resources wait 'ProjectLabel'`. Sustituye la etiqueta por la del proyecto; puedes omitirla para usar la carpeta actual. Si devuelve error, no lances automáticamente la tarea pesada. Mantén las guardias y verificaciones existentes del proyecto.

@@ -30,7 +30,7 @@ Consulta [Equipo en el panel local](http://127.0.0.1:18743/) y la [guía de comp
 
 Consulta el [diagnóstico periódico por proyecto](docs/DIAGNOSTICO.md) para distinguir esperas, fallos y carga de CPU. El [piloto de Playwright](docs/DIAGNOSTICO.md#avisos-de-selección) avisa de selecciones amplias sin retirar pruebas. AgentForge conserva las observaciones de Playwright en privado y permite comparar periodos.
 
-El [observador opcional](MANUAL.md#rendimiento-del-equipo-y-esperas) registra carga global, procesos Rust y esperas de la guardia de Cargo. Abre **Recursos** en el panel o consulta el dashboard en tu equipo para comparar fallos por carga y revisar los tokens registrados. La observación no cambia la concurrencia.
+El [observador opcional](MANUAL.md#rendimiento-del-equipo-y-esperas) registra carga global, procesos Rust y esperas de la guardia de Cargo. Abre **Recursos** en el panel o consulta el dashboard en tu equipo para comparar fallos por carga y revisar los tokens registrados. El dashboard incorpora resumen ordenable, prioridades por proyecto, exploración configurable y arranque con Windows por usuario. El modo elegido persiste; una instalación nueva empieza en observación. Las esperas son cooperativas y no reservan capacidad.
 
 ```mermaid
 flowchart LR

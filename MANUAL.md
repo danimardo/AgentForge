@@ -34,7 +34,7 @@ agentforge projects exclude "D:\MisProyectos\MiApp"
 agentforge projects enable "D:\MisProyectos\MiApp"
 ```
 
-**Exploración**. Sustituye la ruta de ejemplo por el directorio que autorizas. La búsqueda se hace bajo demanda, hasta cuatro niveles, y se detiene al encontrar un proyecto. Ignora directorios ocultos, enlaces y carpetas habituales de dependencias. No hay vigilancia continua del disco. El alta es explícita.
+**Exploración**. Sustituye la ruta de ejemplo por el directorio que autorizas. La orden CLI explora bajo demanda hasta cuatro niveles y se detiene al encontrar un proyecto. El dashboard también explora sus raíces configuradas al arrancar y cada seis horas, con profundidad dos, sin seguir enlaces y evitando cargas altas. Las raíces iniciales son `Z:\` y `F:\Apps`; puedes editarlas y lanzar una exploración manual. Puedes dejar de monitorizar un proyecto, ignorarlo o restaurarlo desde el panel.
 
 **Privacidad**. La opción `--events off` desactiva la persistencia de nuevos lotes de eventos de Claude para esa raíz en el complemento 2.3. La importación de CSV y el muestreo global del equipo son independientes. Retirar quita el proyecto del dashboard y conserva su historial. Excluir también oculta el proyecto de las búsquedas y evita la apertura automática en sesiones nuevas hasta que se use `enable`. En sesiones abiertas usa `/agentforge off` para cerrar el panel y recarga el complemento tras actualizarlo. Las preferencias de presentación siguen siendo propias de cada carpeta.
 
@@ -547,7 +547,7 @@ En Claude Code ejecuta `/reload-plugins --force` y luego `/agentforge`. Si conse
 
 **Para investigar una espera** elige la ventana de dos horas. Compara los minutos de espera acumulados de todas las órdenes con los minutos en los que al menos una esperaba. Un agente pudo hacer otro trabajo durante ese tiempo. El filtro utiliza la hora de inicio de la ejecución y conserva su espera previa entera. Solo se importan órdenes ya registradas al terminar.
 
-El panel de carga separa CPU, memoria y tráfico de disco en MiB/s. Cargo y rustc son cantidades de procesos globales distintas. Un Cargo puede ejecutar pruebas sin estar compilando. El umbral del 90 % sirve para comparar grupos. El sistema no interviene ni repite pruebas. Una salida distinta de cero requiere diagnóstico. Una repetición con el mismo texto truncado puede corresponder a otro commit.
+El panel de carga separa CPU, memoria y tráfico de disco en MiB/s. Cargo y rustc son cantidades de procesos globales distintas. Un Cargo puede ejecutar pruebas sin estar compilando. El umbral del 90 % sirve para comparar grupos. En observación el sistema no interviene ni repite pruebas. Consulta Gestión de recursos en Windows para la regulación opcional. Una salida distinta de cero requiere diagnóstico. Una repetición con el mismo texto truncado puede corresponder a otro commit.
 
 Para consultar desde otra terminal, actualizar manualmente o detener el observador usa los siguientes comandos según necesites.
 
@@ -558,7 +558,7 @@ python -I agentforge.py resources report --start 2026-12-17T10:24 --hours 2
 python -I agentforge.py resources stop
 ```
 
-La parada conserva el histórico y no interrumpe agentes. Para reanudar, vuelve a ejecutar `resources serve`. No se instala inicio automático. Para apartar una carpeta de futuras lecturas usa `python -I agentforge.py resources remove 'Z:\LexVox'`. Los datos históricos quedan locales. No reutilices el mismo nombre para otra carpeta.
+La parada conserva el histórico y no interrumpe agentes. Para reanudar, vuelve a ejecutar `resources serve`. El inicio automático se gestiona en Configuración. Para apartar una carpeta de futuras lecturas usa `python -I agentforge.py resources remove 'Z:\LexVox'`. Los datos históricos quedan locales. No reutilices el mismo nombre para otra carpeta.
 
 **Privacidad y límites.** El dashboard escucha únicamente en 127.0.0.1, sin autenticación entre usuarios locales. No lo compartas mediante un proxy. Los registros y rutas se guardan en `%LOCALAPPDATA%\AgentForge\resources.sqlite`. No se guardan las órdenes completas. La huella de la orden no constituye anonimización. El observador comprueba cada 30 segundos un límite preventivo de 128 MiB para los archivos de esta base y se detiene sin borrar históricos. No realices importaciones manuales masivas. La monitorización ordinaria no solicita inferencias de IA.
 
@@ -571,3 +571,40 @@ Consulta los [ensayos reproducibles](docs/ENSAYOS.md) para simular una cola, com
 Con GitHub CLI configurada, `python -m audit.releases spec-kit playwright tauri` consulta la última publicación estable marcada por cada repositorio. Usa `--ack` para recordar esas etiquetas como vistas tras revisarlas. La comparación es con la etiqueta reconocida localmente. En repositorios de varios paquetes hay que verificar el componente afectado. No se actualizan herramientas ni se programa una tarea periódica.
 
 Los anexos de observación para [Tauri](integrations/plantillas/Tauri-rendimiento.md), [SvelteKit](integrations/plantillas/SvelteKit-rendimiento.md) y [Wails](integrations/plantillas/Wails-rendimiento.md) son propuestas para revisar antes de incorporarlas al flujo del proyecto. Sustituye el marcador de ruta por la carpeta de AgentForge. Las plantillas originales siguen intactas.
+
+## Gestión de recursos en Windows
+
+Abre [Rendimiento](http://127.0.0.1:18743/) y selecciona el modo. Se guarda por usuario y se recupera tras reiniciar. Una instalación nueva empieza en **Observación**, que simula el modo equilibrado. El interruptor de inicio con Windows permite activar o desactivar el arranque del observador para este usuario sin administrador. **Máximo rendimiento** desactiva la regulación y devuelve a normal las prioridades que cambió el observador. Ningún modo aumenta la prioridad por encima de normal.
+
+La tabla describe proyectos con prioridad normal.
+
+| Modo | Bajar prioridad desde CPU | Aplazar por CPU | RAM usada | Disco MiB/s |
+|---|---:|---:|---:|---:|
+| Equilibrado | 80 % | 90 % | 90 % | 300 |
+| Interactivo | 65 % | 90 % | 85 % | 200 |
+| Conservador | 50 % | 70 % | 80 % | 100 |
+
+En Interactivo, los proyectos en segundo plano pasan a prioridad inferior al 50 % de CPU, baja al 65 % y espera al 80 %. Para los normales los umbrales son 65, 80 y 90 %. Los preferentes bajan al 80 % y pasan a baja y espera al 95 %. RAM y disco afectan a todos los niveles.
+
+La presión debe mantenerse al menos 6 segundos entre muestras. La recuperación exige 15 segundos por debajo del umbral con margen de 5 puntos de CPU, 3 de RAM y 20 % del caudal de disco. El tráfico de disco es una aproximación y puede ser alto en una unidad rápida sin que esté saturada.
+
+Se reduce la prioridad de normal a inferior a normal o baja para cargo.exe y rustc.exe del usuario del observador, con directorio de trabajo dentro de un proyecto registrado y un antecesor claude.exe o codex.exe del mismo usuario. La identificación por nombre y carpeta es heurística. Puede omitir agentes lanzados mediante otros intérpretes y procesos breves entre muestras. El panel muestra los candidatos actuales. La prioridad depende de la CPU global y no limita el porcentaje que puede consumir un proceso.
+
+Al recuperar margen, cambiar a observación o detener con `python -I agentforge.py resources stop`, el observador intenta restaurar cada proceso que siga vivo con la prioridad asignada. Si se fuerza el cierre del observador, pueden conservarla hasta salir. No se termina ninguna compilación.
+
+En **Resumen** puedes ordenar los proyectos por tokens totales de entrada y salida, llamadas, fallos de verificación y última actividad. El punto verde indica actividad de hasta 30 minutos; naranja, una verificación sin resolver; rojo, repetición del mismo comando en la misma rama durante 24 horas; gris, ausencia de actividad. Los proyectos sin actividad durante 14 días se consideran inactivos salvo que estén fijados. La pestaña y el periodo se recuerdan en el navegador.
+
+Cada proyecto admite prioridad **preferida**, **normal** o **segundo plano**, permanente o durante 1, 2, 4 u 8 horas. Cuatro horas es la duración inicial. Puedes restablecerla y marcar varios proyectos como preferidos. Estos controles son cooperativos y solo afectan a procesos o esperas compatibles y no reservan capacidad.
+
+Las alertas locales avisan de CPU alta sostenida, memoria crítica, errores sin resolver repetidos o fallo detectable del observador. Se agrupan por incidente hasta su recuperación. No sustituyen la supervisión ni detectan todos los fallos.
+
+### Espera opcional antes de lanzar una tarea pesada
+
+Desde la carpeta del proyecto, con el observador en marcha, el coordinador puede ejecutar en PowerShell lo siguiente.
+
+```powershell
+python -I F:\Apps\AgentForge\agentforge.py resources wait 'ProjectLabel'
+if ($LASTEXITCODE -eq 0) { cargo build }
+```
+
+La etiqueta es opcional. Sin ella se usa la carpeta actual. La espera se aplica si se alcanza cualquiera de los tres umbrales de aplazamiento. Devuelve error tras 120 segundos de espera o si falta el observador o una muestra reciente. En observación deja pasar la tarea con una lectura válida. Los comandos que no consultan esta señal arrancan como siempre. No reserva capacidad entre lanzamientos simultáneos. Mantén las guardias y verificaciones existentes.

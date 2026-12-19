@@ -54,6 +54,24 @@ if(r.diagnostics){
      table(box,['Familia','Errores / total','Periodo anterior¹','Espera','CPU ≥90 %','CPU <90 %','Sin cobertura'],rows)
      el(box,'small','¹ Comparación disponible a 7 y 30 días si hay registros. Cada grupo de CPU muestra errores / órdenes medidas.')
    }
+   const team=report.team
+   if(team && (team.levels?.length || team.accepted || team.incomplete)){
+     el(box,'h3','Equipo · consumo y paralelismo')
+     if(team.levels?.length){
+       const show=v=>v==null?'—':v.toLocaleString('es-ES')
+       const fields=['Peticiones','Entrada','Salida','Lectura caché','Escritura caché']
+       el(box,'p',team.sessions+(team.sessions===1?' sesión · ':' sesiones · ')+duration(Math.round(team.timing.union_ms/1000))+' con peticiones · '+duration(Math.round(team.timing.simultaneous_ms/1000))+' con peticiones solapadas')
+       table(box,['Subagentes activos',...fields],team.levels.map(([n,...rest])=>[n<0?'Sin dato':n,...rest.map(show)]))
+       table(box,['Tecnología','Función','Modelo','Esfuerzo',...fields],team.profiles.map(r=>[...r.slice(0,4),...r.slice(4).map(show)]))
+       el(box,'small','Actividad al registrar cada petición. El coordinador también implementa. La lectura de caché no mide contexto duplicado.')
+     }
+     el(box,'p',team.accepted+' intentos aceptados con traza completa · '+team.incomplete+' trazas incompletas o sin aceptación')
+     if(team.pairs.length){
+       table(box,['Pico frente a 1','Pares','ms ahorrados','Δ fallos','Δ entrada','Δ lectura','Δ escritura 5m','Δ escritura 1h','Δ salida'],team.pairs)
+       el(box,'small','Medianas por pares · confianza exploratoria. Un ahorro negativo significa más tiempo. Δ positivo indica más consumo o fallos. Valida en un ensayo controlado antes de cambiar el equipo.')
+     }
+     el(box,'strong',team.recommendation)
+   }
    if(report.tests?.attempts){
      const t=report.tests
      if(t.review_attempts){

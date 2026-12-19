@@ -18,6 +18,10 @@
 
 Desde la raíz de AgentForge ejecuta `.\tools\Install-AgentForgeCli.ps1` una vez en Windows. En cada proyecto usa `agentforge init` o pulsa **Registrar este proyecto** en Recursos. Revisa las raíces con `agentforge projects list`. Los worktrees enlazados comparten el registro. [Explorar carpetas, configurar eventos y revertir el alta](MANUAL.md#varios-proyectos-en-el-mismo-ordenador).
 
+## ¿Compensa usar varios agentes?
+
+Consulta [Equipo en el panel local](http://127.0.0.1:18743/) y la [guía de comparación](docs/DIAGNOSTICO.md#equipo-y-paralelismo). El monitor separa tokens por función y concurrencia. Las estimaciones de tiempo requieren entregas aceptadas con trazas comparables.
+
 ## ¿La máquina está saturada?
 
 Consulta el [diagnóstico periódico por proyecto](docs/DIAGNOSTICO.md) para distinguir esperas, fallos y carga de CPU. El [piloto de Playwright](docs/DIAGNOSTICO.md#avisos-de-selección) avisa de selecciones amplias sin retirar pruebas. AgentForge conserva las observaciones de Playwright en privado y permite comparar periodos.

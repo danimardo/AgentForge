@@ -221,7 +221,7 @@ def analyze(events, database=None):
         if None in total["tokens"].values() or total["measured"]!=total["requests"]:
             missing.append("medición completa")
         results.append(dict(project=a["project"],spec=a["spec"],task=a["task"],number=a["number"],
-            base=a["base"],decision=decision.get("result"),wall_ms=end-a["start"] if end is not None else None,
+            base=a["base"],closed_ms=end,decision=decision.get("result"),wall_ms=end-a["start"] if end is not None else None,
             executions=sorted(executions,key=lambda r:r["ref"]),
             checks=[dict(name=c["name"], result=c["result"], run=reference(c.get("run")),
                          elapsed_ms=c["end"]-c["start"]) for c in sorted(checks[key],key=lambda c:c["id"])],

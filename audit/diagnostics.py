@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import sqlite3
 import time
-from audit import resources as res, attempts
+from audit import resources as res, attempts, teams
 from plugin.monitor import folder
 
 WINDOWS={'30m':1800,'2h':7200,'24h':86400,'7d':604800,'30d':2592000}
@@ -169,6 +169,10 @@ def run(db,now=None,force=False):
             if previous and not force and now-previous[0]<seconds:
                 continue
             data=review(db,root,label,now-seconds,now)
+            try:
+                data['team']=teams.observe(label,now-seconds,now,period=='24h')
+            except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):
+                data['notes'].append('Datos de equipo no disponibles en este corte.')
             if period in ('7d','30d'):
                 data['previous']=[dict(family=f,runs=n,failed=err) for f,n,err in db.execute(
                     """SELECT family,count(*),sum(code!=0) FROM runs WHERE project=? AND

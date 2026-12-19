@@ -61,3 +61,22 @@ pnpm exec playwright test --list --reporter="line,F:\Apps\AgentForge\integration
 La previsualización no ejecuta la batería. En una ejecución autorizada, aplica las opciones de reporte al comando de la guardia del proyecto. Utiliza rutas completas de pruebas para evitar coincidencias con otras suites. Comprueba [cómo Playwright selecciona las dependencias](https://playwright.dev/docs/test-projects#test-filtering). No desactives dependencias obligatorias para reducir tiempos.
 
 El reporter recoge al finalizar la ejecución un identificador aleatorio, la revisión de inicio si existe, estado limpio al principio y al final, total seleccionado, huellas de casos, intento, hora, duración, estado esperado, estado real y categoría cerrada. Necesita Python en PATH o AGENTFORGE_PYTHON. Si se interrumpe antes del cierre, puede faltar el lote. Una recuperación exige un intento inesperado seguido de un aprobado del mismo caso en la misma ejecución dentro del periodo. El estado limpio no demuestra que el entorno fuera idéntico. No se añaden reintentos y se mantiene el fallo original. No se atribuyen tokens ni ahorros a un error sin trazabilidad suficiente.
+
+## Equipo y paralelismo
+
+El panel usa dos fuentes independientes. Las peticiones terminadas en la ventana se leen del monitor por nombre exacto de proyecto. Una carpeta con otro nombre queda fuera. Los perfiles de cuenta se agrupan y la sesiÃ³n se distingue dentro de su perfil. Las tablas son dos vistas de las mismas peticiones. No sumes sus totales.
+
+- El nÃºmero de subagentes activos describe el instante de captura. Cero indica que en ese instante no se observaban subagentes. Una sesiÃ³n con varios agentes puede contribuir a varias filas.
+- El tiempo con peticiones es la uniÃ³n de intervalos recortados al periodo. El solapamiento cuenta una sola vez cada tramo con al menos dos peticiones. Ninguna cifra mide el trabajo aceptado o el tiempo ahorrado.
+- Entrada, salida, lectura y escritura de cachÃ© se presentan por separado. Un guion indica cobertura incompleta. Un coordinador puede implementar o revisar. Su consumo no permite aislar el coste de coordinaciÃ³n. Los tokens reutilizados tampoco revelan contexto duplicado.
+- Las esperas de verificaciÃ³n aparecen por familia. No se asignan a un agente por coincidencia horaria.
+
+### Referencia secuencial
+
+Desde AgentForge, para un proyecto con diario de intentos compatible, usa `python -m audit.trace RUTA_DIARIO --db RUTA_MODELOS_SQLITE --archive`. La instrumentaciÃ³n debe vincular la tarea, sus ejecuciones, peticiones, controles y aceptaciÃ³n. El monitor por sÃ­ solo no genera esas relaciones. Los cortes antiguos sin fecha de cierre quedan fuera. Tanto el archivo del corte como el cierre deben caer en el periodo elegido. El diagnÃ³stico se actualiza al siguiente corte o con `agentforge resources analyze`.
+
+Los pares exigen proyecto, especificaciÃ³n, tarea, revisiÃ³n base, conjunto de proveedores, modelos y esfuerzos y nombres de controles iguales. Se exige aceptaciÃ³n, traza completa y mediciÃ³n de tokens. Se deduplican grupos de ejecuciones y se emparejan por orden de identificadores dentro de cada grupo y pico, sin compartir ejecuciones dentro del par. La referencia tiene pico uno entre ejecuciones distintas del coordinador, incluidas revisiones. Puede incluir varios agentes sucesivos. La aceptaciÃ³n no acredita una integraciÃ³n en Git.
+
+El ahorro observado resta la duraciÃ³n paralela a la secuencial hasta la aceptaciÃ³n. Las diferencias de tokens y fallos restan la referencia al resultado paralelo. Se muestran medianas por pico. Con tres pares o mÃ¡s, tiempo favorable y ninguna mediana de fallos o tokens mayor, se propone ensayar el pico con mayor diferencia de tiempo. Es un umbral exploratorio. Los pares no controlan la carga, los efectos de aprendizaje ni la dificultad residual. Los intentos rechazados quedan fuera de la comparaciÃ³n, lo que puede favorecer a equipos que necesitaron varias rondas.
+
+Los cortes diarios quedan en la base de conocimiento privada como teams/v1. La primera ficha de cada fecha se conserva como observaciÃ³n. No se repiten tareas ni se cambian lÃ­mites automÃ¡ticamente. Para contrastar la hipÃ³tesis, usa el laboratorio descrito en el manual con presupuesto explÃ­cito, entornos aislados, criterios comunes y orden alternado.

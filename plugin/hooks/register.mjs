@@ -174,6 +174,29 @@ function totals() {
 let knownAgents=false, agents=[], profile='', started=0, now=0, tick, polling=false, principal={}, cpuState='idle'
 let context=null, records=[], picked='', detail='', prefs={}, peers=[], identity='', lastSync=0
 let idMap=new Map(), samples=new Map(), epoch=0
+const docsSeen=new Map()
+function measureContext(e,item,result){
+  const read=e.tool==='Read'
+  const file=read && typeof e.file_path==='string'?e.file_path.replace(/\\/g,'/'):''
+  if(read && !/\.(md|mdx|rst|txt|adoc)$/i.test(file))return
+  const leaf=file.split('/').pop().toLowerCase()
+  const category=!read?'mensaje':/^(claude|agents|constitution)\.md$/.test(leaf)?'normas':
+    /^(spec|plan|tasks|research|data-model|quickstart)\.md$/.test(leaf)?'spec':
+    /\/(arnes|harness)\//i.test(file)?'arnés':'documentación'
+  if(read && !docsSeen.has(file)){
+    if(docsSeen.size>=5000)return
+    docsSeen.set(file,docsSeen.size+1)
+  }
+  const who=e.agentId||'principal'
+  if(e.agentId&&!idMap.has(who))idMap.set(who,'A'+(idMap.size+1))
+  const agent=e.agentId?idMap.get(who):'principal'
+  const role=e.agentId?agents.find(a=>a.key===agent)?.role||'Subagente':'Coordinador'
+  const text=read?result.result:e.tool==='SendMessage'?e.message:e.prompt
+  const size=typeof text==='string'?text.length:null
+  measure('context',item.start,item.end,{agent,role,category,size,
+    document:read?docsSeen.get(file):0,batch:started,
+    partial:read && (e.offset!=null||e.limit!=null||e.pages!=null)})
+}
 let queue=[], sequence=0, technology='', flushing=false, lost=0
 function measure(kind,start,finish,data) {
   const spec=specs.find(s=>branch.split(' · ')[0].split('/').pop()===s.name)
@@ -446,7 +469,7 @@ async function stopMonitor($) {
   epoch++; tick?.cancel();tick=undefined
   if (identity && prefs.share==='shared') try {await $.store.delete(identity)} catch {}
   knownAgents=false;agents=[];peers=[];records=[];profile='';principal={};context=null;identity='';picked='';detail=''
-  cards=null;stats=[];requestId++;prefs={};samples.clear();idMap.clear();cpuState='idle';started=0;lastSync=0
+  cards=null;stats=[];requestId++;prefs={};samples.clear();idMap.clear();docsSeen.clear();cpuState='idle';started=0;lastSync=0
 }
 function draw($,e) {
   const {Box,Text,Button}=$.ui.resolve(e)
@@ -1018,7 +1041,7 @@ export function register(on) {
           if(auto||pref===true||await $.fs.exists(root+'/.git'))await inspectProject($)
           enabled=projectInfo?.state!=='excluded'&&(auto || pref===true || projectInfo?.state==='active')
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 2.4.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 2.5.0',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             if(tab==='resources') await resources($)
@@ -1074,7 +1097,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 2.4.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 2.5.0',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}
@@ -1138,6 +1161,7 @@ export function register(on) {
           item.end=await $.clock.now()
           item.state=!result?'interrumpida':result.deny?'denegada':result.isError?'error':
             e.run_in_background?'segundo plano · sin confirmar':'OK'
+          if(item.state==='OK' && ['Read','SendMessage','Agent','Task'].includes(name))measureContext(e,item,result)
           if(item.check) measure('check',item.start,item.end,{check:item.name,state:item.state})
           records.unshift(item);records=records.slice(0,60)
           checks=checks.filter((x,i)=>!x.end||i<40)

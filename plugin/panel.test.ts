@@ -361,3 +361,21 @@ test('El resumen estrecho conserva pendientes y avance de hoy',async ($,on)=>{
  expect(await ui.find({type:'Text',text:/Hoy ≈\+94/})).toBeDefined()
  await ui.unmount()
 })
+
+test('Contexto documental conserva alias y tamaño sin ruta ni contenido',async ($,on)=>{
+ const rows=[]
+ setup(on,undefined,true,()=>({result:'texto secreto'}),[],($,e)=>{
+  if(e.argv.includes('events'))rows.push(...JSON.parse(e.init.stdin).events)
+  return {value:{exitCode:0,stderr:'',stdout:'{}'}}
+ })
+ await $.session.start(start)
+ for(const extra of [{},{limit:4},{}])await $.tool.call({tool:'Read',file_path:'/demo/privado.md',...extra})
+ await $.command.run({command:'agentforge',args:'report week'})
+ const docs=rows.filter(r=>r.kind==='context')
+ expect(docs.length).toBe(3)
+ expect(docs[1].partial).toBe(true)
+ expect(docs[0].document).toBe(docs[2].document)
+ expect(docs[0].size).toBe(13)
+ expect(JSON.stringify(rows).includes('privado')).toBe(false)
+ expect(JSON.stringify(rows).includes('secreto')).toBe(false)
+})

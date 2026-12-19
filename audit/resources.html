@@ -72,6 +72,14 @@ if(r.diagnostics){
      }
      el(box,'strong',team.recommendation)
    }
+   const ctx=team?.context
+   if(ctx){
+     el(box,'h3','Contexto · lecturas y mensajes')
+     el(box,'p',ctx.shared+' documentos compartidos · '+ctx.exclusive+' de un solo lector · por sesión y carga')
+     table(box,['Función','Grupo','Llamadas','Parciales','Relecturas','Otro lector','Sin tamaño','Tokens aprox.¹'],ctx.rows.map(row=>row.map(v=>v??'—')))
+     el(box,'small','¹ Solo tamaños disponibles, unas 4 unidades de texto por token. Las lecturas parciales no se comparan. Una ruta puede cambiar de contenido. No sumes esta estimación al consumo facturado.')
+     if(ctx.rows.some(r=>r[4]+r[5]>0))el(box,'strong','Revisa qué secciones necesita cada función antes de acortar instrucciones. Conserva los controles obligatorios.')
+   }else if(team)el(box,'small','Contexto documental · sin lecturas ni mensajes registrados en este periodo.')
    if(report.tests?.attempts){
      const t=report.tests
      if(t.review_attempts){

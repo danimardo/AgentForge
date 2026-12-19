@@ -122,7 +122,9 @@ def history(db, accounts, now):
         if db.execute("SELECT changes()").fetchone()[0]:
             for (raw,) in db.execute("SELECT data FROM events"):
                 aggregate(db, json.loads(raw))
-    for table in ("events", "history"):
+    db.execute("CREATE TABLE IF NOT EXISTS context_events(id TEXT PRIMARY KEY, at INTEGER, data TEXT)")
+    db.execute("CREATE INDEX IF NOT EXISTS context_time ON context_events(at)")
+    for table in ("events", "history", "context_events"):
         db.execute("DELETE FROM "+table+" WHERE at < ?", (cutoff,))
         if not days:
             db.execute("DELETE FROM "+table)
@@ -141,7 +143,7 @@ def configure(db, args):
             db.execute("DELETE FROM daily")
             db.execute("DELETE FROM history")
             db.execute("DELETE FROM state WHERE k='accounts'")
-            for table in ("events", "activity"):
+            for table in ("events", "activity", "context_events"):
                 if db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
                     db.execute("DELETE FROM " + table)
         elif args:
@@ -202,6 +204,18 @@ def save_events(db, rows):
             event["session"] = hashlib.sha256(row["session"].encode()).hexdigest()[:12]
             at = int(event["finish"]/1000)
             if now-days*86400 <= at <= now+60:
+                if row.get('kind')=='context':
+                    import re
+                    if (row.get('category') not in ('normas','spec','arnés','documentación','mensaje')
+                            or not re.fullmatch(r'principal|A[0-9]+',str(row.get('agent')))
+                            or not all(type(row.get(k)) is int and row[k]>=0 for k in ('batch','document'))):
+                        continue
+                    data={k:row[k] for k in ('batch','document','category','agent','project')}
+                    data.update(session=event['session'],partial=bool(row.get('partial')),
+                                role=row['role'] if row.get('role') in ('Coordinador','Implementador','Revisor','Director','Validador') else 'Subagente',
+                                size=row['size'] if type(row.get('size')) is int and row['size']>=0 else None)
+                    db.execute("INSERT OR IGNORE INTO context_events VALUES(?,?,?)",(key,at,json.dumps(data)))
+                    continue
                 inserted = db.execute("INSERT OR IGNORE INTO events VALUES(?,?,?)", (key, at, json.dumps(event)))
                 if inserted.rowcount:
                     aggregate(db, event)

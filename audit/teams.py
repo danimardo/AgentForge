@@ -5,7 +5,7 @@ from statistics import median
 from datetime import datetime
 import json
 
-from audit import knowledge as k
+from audit import knowledge as k, context_usage
 from audit.trace import intervals, TOKENS
 
 
@@ -71,6 +71,7 @@ def observe(label,start,end,daily=False):
         with closing(k.readonly(path)) as db:
             rows=db.execute('SELECT data FROM events WHERE at>=? AND at<?',(start,end))
             data=summarize((json.loads(r[0]) for r in rows),label,start*1000,end*1000)
+            data['context']=context_usage.load(db,label,start,end)
     with closing(k.database()) as db:
         past=db.execute("SELECT data FROM cuts WHERE source='trace/v1' AND at>=? AND at<?",
                         (start*10**9,end*10**9))
@@ -88,7 +89,7 @@ def observe(label,start,end,daily=False):
             if candidates:
                 peak=max(candidates,key=lambda p:p[2])[0]
                 data['recommendation']=f'Confianza exploratoria. Ensaya un pico de {peak} agentes frente a uno con el mismo presupuesto y controles. No cambiar automáticamente.'
-        if daily and (data.get('levels') or attempts):
+        if daily and (data.get('levels') or attempts or data.get('context')):
             with db:
                 cut=k.archive(db,'teams/v1',dict(project=label,start=start,end=end,summary=data))
             key=k.signature(label)[:12]
@@ -101,6 +102,9 @@ def observe(label,start,end,daily=False):
                 body=(f"24 h hasta {datetime.fromtimestamp(end):%d/%m/%Y %H:%M}. "
                       f"{count} peticiones en el monitor. {data['accepted']} intentos aceptados con traza completa. "
                       f"{sum(p[1] for p in data['pairs'])} pares de referencia. "+data['recommendation'])
+                if data.get('context'):
+                    ctx=data['context']
+                    body+=f" Contexto documental observado · {ctx['shared']} compartidos y {ctx['exclusive']} de un solo lector. Las relecturas no prueban desperdicio."
                 card=dict(id=name,project=label,state='observación',tags=['agentes','paralelismo','tokens'],
                           version_id=1,evidence=['cut:'+cut],body=body)
                 try:

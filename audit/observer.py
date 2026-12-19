@@ -1,5 +1,6 @@
 """Per-user sampler. Loopback GET only, no project mutations."""
 import argparse
+import sqlite3
 import datetime as dt
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -17,9 +18,13 @@ PAGE = Path(__file__).with_name('resources.html')
 LIMIT = 128*1024*1024
 
 
+def busy(exc):
+    return (getattr(exc,'sqlite_errorcode',0) & 255) in (sqlite3.SQLITE_BUSY,sqlite3.SQLITE_LOCKED)
+
+
 def refresh(db, changed=None):
     results = {}
-    for root,label in db.execute('SELECT * FROM projects'):
+    for root,label in list(db.execute('SELECT * FROM projects')):
         try:
             if changed is not None:
                 stamp = (Path(root)/'.local/arnes/ejecuciones-v2.csv').stat().st_mtime_ns
@@ -28,6 +33,11 @@ def refresh(db, changed=None):
             results[label] = ingest(db,root,label)
             if changed is not None:
                 changed[label]=stamp
+        except sqlite3.OperationalError as exc:
+            if not busy(exc):
+                raise
+            db.rollback()
+            results[label]=dict(status='base ocupada, lectura aplazada')
         except OSError:
             results[label] = dict(status='registro no disponible')
     return results
@@ -63,11 +73,15 @@ def sample_loop(done):
         rate = round((size-disk)/elapsed/2**20,2) if size is not None and disk is not None and size>=disk else None
         disk = size
         delay = 2 if rust or cargo else 5 if cpu>=75 else 10
-        with db:
-            db.execute('INSERT OR IGNORE INTO samples VALUES(?,?,?,?,?,?,?,?,?)',
-                       (time.time(),cpu,ram,rate,cargo,rust,
-                        round(proc.cpu_percent()/(ps.cpu_count() or 1),2),
-                        round(proc.memory_info().rss/2**20,1),round(elapsed,3)))
+        try:
+            with db:
+                db.execute('INSERT OR IGNORE INTO samples VALUES(?,?,?,?,?,?,?,?,?)',
+                           (time.time(),cpu,ram,rate,cargo,rust,
+                            round(proc.cpu_percent()/(ps.cpu_count() or 1),2),
+                            round(proc.memory_info().rss/2**20,1),round(elapsed,3)))
+        except sqlite3.OperationalError as exc:
+            if not busy(exc):
+                raise
     db.close()
 
 

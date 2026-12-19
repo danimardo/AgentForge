@@ -1,8 +1,10 @@
 # Estado y decisiones de AgentForge
 
+[Contexto por función](CONTEXTO.md) en observación. Probados alias, rangos, retención, recuperación tras bloqueo de escritura y vista con datos simulados. Falta contrastar tamaños en uso real y validar calidad antes de aplicar cambios a los encargos.
+
 El [diagnóstico periódico](DIAGNOSTICO.md) está disponible en el observador local. El registro opcional de intentos se ha probado en un proyecto aislado. Ya existe un instalador reversible para guardias compatibles. Queda medir el coste en ejecuciones reales.
 
-18 de diciembre de 2026 · Panel local 2.4.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
+19 de diciembre de 2026 · Panel local 2.5.0 en pruebas · [Especificación 001](../specs/001-linea-base/spec.md) · [Tareas](../specs/001-linea-base/tasks.md)
 
 ## Registro multiproyecto
 

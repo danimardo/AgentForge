@@ -16,6 +16,9 @@ if __name__ == "__main__":
         except (ValueError,OSError,sqlite3.Error,subprocess.SubprocessError) as error:
             sys.exit(f"AgentForge · {error}")
         sys.exit(0)
+    if sys.argv[1:2] == ["rust"]:
+        from audit.cargo_budget import main
+        sys.exit(main())
     if sys.argv[1:2] == ["resources"]:
         sys.argv.pop(1)
         from audit.observer import main

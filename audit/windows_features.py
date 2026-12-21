@@ -67,10 +67,10 @@ class Alerts:
         self._since = {}
         self._sent = set()
 
-    def check(self, cpu, ram, errors, alive):
+    def check(self, cpu, ram, errors, alive, memory_guard=None):
         now = time.monotonic()
         conditions = {'cpu': (cpu is not None and cpu >= 90, 60, 'CPU alta sostenida'),
-                      'ram': (ram is not None and ram >= 95, 0, 'Memoria crítica'),
+                      'ram': (memory_guard=='RAM crítica' or (ram is not None and ram >= 95), 0, 'Memoria crítica'),
                       'observer': (alive is False, 0, 'Observador detenido')}
         for project, count in (errors or {}).items():
             conditions['error:' + str(project)] = (count >= 3, 60, 'Errores sin resolver: ' + str(project))

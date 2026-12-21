@@ -52,3 +52,18 @@ class Resources(unittest.TestCase):
             r.parse(self.line.replace(',8,',',-1,'),'a')
         with self.assertRaises(ValueError):
             r.parse(self.line.replace('verificacion','invalid'),'a')
+    def test_documentalia_gates(self):
+        import json
+        file=r.source_path(self.root,'Documentalia')
+        file.parent.mkdir(parents=True)
+        base=dict(id='one',date='2026-12-20T15:40:00Z',command='node scripts/benchmark.mjs',
+                  task='private',result='FALLA',seconds=3.7,waitSeconds=5)
+        entries=[dict(base,result='EN_CURSO'),base,dict(base,id='two',result='PASA'),
+                 dict(base,id='three',command='other'),dict(base,id='four',seconds=-1)]
+        file.write_text(''.join(json.dumps(e)+'\n' for e in entries)+'{"partial":')
+        self.assertEqual(r.ingest(self.db,self.root,'Documentalia'),dict(status='ok',imported=2,rejected=1))
+        self.assertEqual(r.ingest(self.db,self.root,'Documentalia')['imported'],0)
+        rows=[dict(row) for row in self.db.execute('select * from runs')]
+        self.assertEqual([x['code'] for x in rows],[1,0])
+        self.assertNotIn('private',str(rows))
+        self.assertEqual((rows[0]['wait'],rows[0]['duration']),(5,4))

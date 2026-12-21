@@ -28,6 +28,10 @@ tfoot{font-weight:600}.scroll{overflow:auto}.countdown{font-variant-numeric:tabu
 .settings-entry div:first-child{min-width:0;overflow-wrap:anywhere}.settings-entry p{margin:0}
 #mode-help{display:block}
 @media(max-width:600px){body{padding:16px}.settings-entry{align-items:flex-start;flex-direction:column}#inactive-list{position:static;width:auto;max-width:100%}}
+#sample-tip{position:fixed;z-index:20;pointer-events:none;background:#ecfffa;color:#102034;border:1px solid #54cbbb;border-radius:8px;padding:8px 12px;font-size:14px;max-width:calc(100vw - 16px);box-shadow:0 4px 16px #0005}
+#overview canvas,#overview progress{cursor:crosshair}
+#overview :focus-visible{outline:2px solid #72e5d3;outline-offset:3px}
+#overview canvas{touch-action:pan-y}
 </style>
 <header><div><h2>AGENTFORGE / LOCAL</h2><h1>Rendimiento del equipo</h1></div><div><select aria-label="Periodo" id="hours"><option value="2">Últimas 2 h</option><option value="24">Últimas 24 h</option><option value="168">Últimos 7 días</option></select> <button id="refresh">Actualizar</button></div></header>
 <p id="status" role="status">Conectando…</p><article>
@@ -37,7 +41,7 @@ tfoot{font-weight:600}.scroll{overflow:auto}.countdown{font-variant-numeric:tabu
 <option value="balanced">Equilibrado</option><option value="interactive">Interactivo</option>
 <option value="conservative">Conservador</option></select>
 <button id="apply">Aplicar modo</button></div>
-<small id="mode-help">Solo Cargo y rustc de agentes en proyectos registrados. La espera requiere resources wait. El modo elegido se conserva al reiniciar.</small>
+<small id="mode-help">Cargo, rustc y tareas de compilación o pruebas reconocidas de agentes en proyectos registrados. La espera requiere resources wait. El modo elegido se conserva al reiniciar.</small>
 <div id="policy" aria-live="polite"></div></article>
 <main>
 <div id="overview"></div>
@@ -50,6 +54,7 @@ tfoot{font-weight:600}.scroll{overflow:auto}.countdown{font-variant-numeric:tabu
 <p id="project-notice" role="status" hidden></p>
 <section id="project-panel" role="tabpanel"></section>
 </main>
+<div id="sample-tip" role="tooltip" hidden></div>
 <script>
 const overview=document.querySelector('#overview'),msg=document.querySelector('#status'),hours=document.querySelector('#hours')
 const panel=document.querySelector('#project-panel'),tabs=document.querySelector('#tabs')
@@ -59,7 +64,67 @@ const notice=document.querySelector('#project-notice')
 function el(parent,tag,value,cls){const node=document.createElement(tag);if(cls)node.className=cls;if(value!=null)node.textContent=value;parent.append(node);return node}
 const fmt=v=>v==null?'—':v.toLocaleString('es-ES')
 const duration=s=>Math.floor(s/60)+' min '+s%60+' s'
-function tile(g,title,val,n){const a=el(g,'article');el(a,'small',title);el(a,'b',val);if(n!=null){const bar=el(a,'progress');bar.max=100;bar.value=n;bar.setAttribute('aria-label',title)}}
+const tip=document.querySelector('#sample-tip')
+const localTime=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+let selection=null
+function dismissSample(){
+ tip.hidden=true
+ selection?.clear?.()
+ selection=null
+}
+function showSample(node,value,stamp,x,y,clear){
+ tip.textContent=value+' · '+localTime.format(new Date(stamp*1000))
+ tip.hidden=false
+ tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,x-tip.offsetWidth/2))+'px'
+ tip.style.top=(y>tip.offsetHeight+16?y-tip.offsetHeight-10:y+12)+'px'
+ selection={node,clear,stamp}
+}
+document.addEventListener('pointerdown',e=>{if(e.target!==selection?.node)dismissSample()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissSample()})
+window.addEventListener('scroll',dismissSample,true)
+window.addEventListener('resize',dismissSample)
+function inspectSample(node,points,label,highlight){
+ node.tabIndex=0
+ node.setAttribute('aria-describedby',tip.id)
+ let index=points.length-1
+ node.restoreSample=(stamp,focus)=>{
+  const i=points.length===1?0:points.findIndex(p=>p.at===stamp)
+  if(i<0)return
+  index=i
+  if(focus)node.focus({preventScroll:true})
+  show(i)
+ }
+ function show(i){
+  if(selection?.node!==node)dismissSample()
+  index=Math.max(0,Math.min(points.length-1,i))
+  const rect=node.getBoundingClientRect(),point=points[index]
+  highlight?.(index)
+  showSample(node,label(point),point.at,rect.left+(index+.5)*rect.width/points.length,rect.top,()=>highlight?.(-1))
+ }
+ function pointer(e){
+  const rect=node.getBoundingClientRect()
+  show(Math.floor((e.clientX-rect.left)*points.length/rect.width))
+ }
+ node.onpointermove=pointer
+ node.onpointerenter=pointer
+ node.onclick=pointer
+ node.onpointerleave=e=>{if(e.pointerType!=='touch'&&selection?.node===node)dismissSample()}
+ node.onfocus=()=>show(index)
+ node.onblur=()=>{if(selection?.node===node)dismissSample()}
+ node.onkeydown=e=>{
+  const positions={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:points.length-1,Enter:index,' ':index}
+  if(Object.hasOwn(positions,e.key)){e.preventDefault();show(positions[e.key])}
+ }
+}
+function tile(g,title,val,n,sample){
+ const a=el(g,'article')
+ el(a,'small',title);el(a,'b',val)
+ if(n!=null){
+  const bar=el(a,'progress')
+  bar.max=100;bar.value=n;bar.setAttribute('aria-label',title)
+  inspectSample(bar,[sample],()=>title+' '+fmt(n)+' %')
+ }
+}
 function table(g,labels,rows){const t=el(el(g,'div',null,'scroll'),'table');for(const [i,row] of [labels,...rows].entries()){const tr=el(t,'tr');for(const v of row)el(tr,i?'td':'th',v)}}
 const mode=document.querySelector('#mode'),policy=document.querySelector('#policy'),apply=document.querySelector('#apply')
 let editing=false
@@ -86,6 +151,14 @@ if(r){
  label,r.pressure?'CPU sostenida · bajar prioridad':'Sin reducción por CPU',
  r.hold?(r.mode==='observe'?'Simular espera':'Aplazar inicio')+' por '+r.reasons.join(', '):'Inicio libre'
  ].join(' · '))
+ if(r.available_mb!=null)el(policy,'p','RAM disponible · '+fmt(r.available_mb)+' MiB'+(r.memory_guard?' · Protección por '+r.memory_guard+(r.mode==='max'?' · solo aviso':r.mode==='observe'?' · simulación':' · espera preventiva'):''),r.memory_guard?'warn':'')
+ if(r.cargo){
+  const c=r.cargo
+  el(policy,'p',(c.simulate?'Cargo · simulación':'Cargo · próximas compilaciones')+
+    ' · '+c.rust+' rustc activos · '+c.reserved+' trabajos reservados · presupuesto '+c.limit+
+    ' · hasta '+c.jobs+' por lanzamiento antes de esperas')
+  el(policy,'small','Solo lanzamientos integrados. Se aplican también las esperas por proyecto y los límites inferiores de Cargo.')
+ }
  if(r.holds?.length)el(policy,'small','Proyectos en espera · '+r.holds.join(', '))
  if(r.supported===false)el(policy,'p','Cambio de prioridad disponible solo en Windows','warn')
  if(r.errors||r.pending)el(policy,'p','Procesos sin acceso o con error '+r.errors+' · Restauraciones pendientes '+r.pending,'warn')
@@ -98,19 +171,38 @@ if(r){
  }
  else el(policy,'small','Sin compilaciones identificadas en esta lectura')
 }
+const previousSample=force?null:selection
+const focusedSample=previousSample?.node===document.activeElement
+dismissSample()
 overview.replaceChildren()
 const s=d.latest,age=s?Math.round(Date.now()/1000-s.at):null
 msg.textContent=(d.sampling?'':'Muestreo detenido · ')+(s?'Última lectura hace '+age+' s':'Esperando la primera muestra')
 msg.className=!d.sampling||age>30?'warn':''
 if(s){
 const g=el(overview,'div',null,'grid')
-tile(g,'CPU',s.cpu+' %',s.cpu);tile(g,'RAM',s.ram+' %',s.ram);tile(g,'Disco · lectura + escritura',fmt(s.io)+' MiB/s');tile(g,'Cargo / rustc',s.cargo+' / '+s.rust)
+tile(g,'CPU',fmt(s.cpu)+' %',s.cpu,s);tile(g,'RAM',fmt(s.ram)+' %',s.ram,s);tile(g,'Disco · lectura + escritura',fmt(s.io)+' MiB/s');tile(g,'Cargo / rustc',s.cargo+' / '+s.rust)
 el(overview,'p','CPU en las últimas '+d.series.length+' muestras · 0 a 100 %')
 const c=el(overview,'canvas');c.setAttribute('role','img');c.setAttribute('aria-label','Historial reciente de uso de CPU');c.width=1100;c.height=110;const ctx=c.getContext('2d')
-d.series.forEach((v,i)=>{const w=c.width/d.series.length;ctx.fillStyle=v.cpu>=90?'#ffbf78':'#54cbbb';ctx.fillRect(w*i,110-v.cpu,w*.85,v.cpu)})
+function drawBars(selected){
+ ctx.clearRect(0,0,c.width,c.height)
+ const w=c.width/d.series.length
+ d.series.forEach((v,i)=>{
+  const height=v.cpu*c.height/100
+  ctx.fillStyle=i===selected?'#fff':v.cpu>=90?'#ffbf78':'#54cbbb'
+  ctx.fillRect(w*i,c.height-height,w*.85,height)
+  if(i===selected){ctx.strokeStyle='#fff';ctx.strokeRect(w*i+.5,.5,w*.85-1,c.height-1)}
+ })
+}
+drawBars(-1)
+if(d.series.length)inspectSample(c,d.series,p=>'CPU '+fmt(p.cpu)+' %',drawBars)
 el(overview,'small','Observador · '+s.own+' % CPU · '+s.mb+' MiB RAM. Las barras tienen intervalos variables.')
 }
 if(d.analysis!==undefined)el(overview,'p',d.analysis?'Análisis local activo · sin llamadas a modelos':'Análisis periódico pausado o detenido')
+if(previousSample){
+ const name=previousSample.node.getAttribute('aria-label')
+ const target=Array.from(overview.querySelectorAll('progress,canvas')).find(node=>node.getAttribute('aria-label')===name)
+ target?.restoreSample?.(previousSample.stamp,focusedSample)
+}
 current=d
 if(activeTab!==SUMMARY && !Object.hasOwn(d.projects,activeTab))activeTab=SUMMARY
 if(force || !inactiveList.contains(document.activeElement))drawNavigation()
@@ -120,6 +212,15 @@ if(!settings.hidden && (force || !settings.contains(focused) || !focused.matches
 updateTimers()
 }
 function projectDetail(a,name,r,d){
+const live=(d.processes||[]).filter(p=>p.project===name)
+el(a,'h2','Procesos de Windows · última muestra')
+if(!d.sampling)el(a,'p','Muestreo detenido. Los valores pueden estar desactualizados.','warn')
+if(live.length){
+ table(a,['Proceso','Tipo','PID','CPU del equipo','RAM (MiB)','Prioridad inicial','Prioridad actual','Motivo'],
+ live.map(p=>[p.name,p.kind||"—",p.pid,p.cpu==null?'—':fmt(p.cpu)+' %',fmt(p.mb),p.initial,p.current,p.reason]))
+ el(a,'small','Por carpeta de trabajo. La primera muestra inicia la medición de CPU. Solo se regulan tareas compatibles con agente verificado. Los servidores de desarrollo detectados se muestran en solo lectura. La prioridad inicial es la primera observada o la anterior al ajuste.')
+}else el(a,'p','Sin procesos compatibles identificados en esta muestra.')
+
 if(r.diagnostics){
  const controls=el(a,'div',null,'grid')
  el(controls,'strong','Diagnóstico periódico')
@@ -217,8 +318,14 @@ if(r.diagnostics){
  detail()
  el(a,'h2','Actividad en la ventana principal')
 }
+if(Object.keys(r.failure_cost||{}).length){
+ el(a,'h2','Tiempo de verificaciones fallidas')
+ table(a,['Familia','Fallos / total','Ejecución','Espera previa','Fallos repetidos','Con éxito posterior'],
+ Object.entries(r.failure_cost).map(([k,v])=>[k,v.failed+' / '+v.total,duration(v.seconds),duration(v.wait),v.repeated,v.recovered]))
+ el(a,'small','Se compara la misma rama y orden registrada o la misma variante del benchmark dentro del periodo. Los tiempos se suman aunque se solapen. Una orden distinta puede haber corregido el problema.')
+}
 const source=d.sources?.[name]
-if(!r.runs) el(a,'p',source?.status==='ok'?'Sin órdenes de Cargo registradas en este periodo.':'Sin registro compatible de Cargo. La actividad del proyecto puede continuar.')
+if(!r.runs) el(a,'p',source?.status==='ok'?'Sin verificaciones registradas en este periodo.':'Sin registro de verificaciones compatible. La actividad del proyecto puede continuar.')
 else {
 if(source&&source.status!=='ok')el(a,'strong',source.status+' · histórico local')
 if(source?.rejected)el(a,'strong',source.rejected+' filas descartadas')
@@ -323,6 +430,8 @@ function statusDot(parent,status,accessible=false){
  return dot
 }
 function changeTab(name){
+ setSettings(false)
+ showNotice()
  activeTab=name
  remember('project',name)
  inactive.open=false
@@ -578,11 +687,13 @@ function drawSettings(){
  drawLists()
 }
 let rootsDraft='',settingsFilter=''
-settingsToggle.onclick=()=>{
- settings.hidden=!settings.hidden
- settingsToggle.setAttribute('aria-expanded',!settings.hidden)
- if(!settings.hidden&&current)drawSettings()
+function setSettings(open){
+ settings.hidden=!open
+ panel.hidden=open
+ settingsToggle.setAttribute('aria-expanded',String(open))
+ if(open&&current)drawSettings()
 }
+settingsToggle.onclick=()=>setSettings(settings.hidden)
 
 let id=0
 async function update(force=false){

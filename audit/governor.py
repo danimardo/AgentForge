@@ -1,4 +1,4 @@
-"""Project-aware Windows scheduling for agent-owned Rust builds."""
+"""Project-aware Windows scheduling for verified agent workloads."""
 from pathlib import Path
 import time
 
@@ -71,6 +71,38 @@ def eligible(proc, roots, user, owners=None):
     return None
 
 
+class MemoryGuard:
+    """Short, consecutive rising samples can trigger admission control before saturation."""
+    def __init__(self):
+        self.samples = []
+        self.reason = None
+        self.recovery = None
+
+    def update(self, now, ram, threshold, available=None):
+        if self.samples and not 0 < now-self.samples[-1][0] <= 6:
+            self.samples.clear()
+            self.recovery = None
+        self.samples = self.samples[-2:]+[(now,ram)]
+        rapid = False
+        if len(self.samples)==3 and ram>=70:
+            (start,first),(_,middle),_ = self.samples
+            rapid = (now-start>=3 and first<middle<ram and ram-first>=6
+                     and ram+8*(ram-first)/(now-start)>=95)
+        low = available is not None and available<=1024**3
+        if ram>=95 or low or rapid:
+            self.reason = 'RAM crítica' if ram>=95 or low else 'RAM en ascenso rápido'
+            self.recovery = None
+        elif self.reason:
+            if ram>=threshold-3 or (available is not None and available<1.5*1024**3):
+                self.recovery = None
+            elif self.recovery is None:
+                self.recovery = now
+            elif now-self.recovery>=15:
+                self.reason = None
+                self.recovery = None
+        return self.reason
+
+
 class Governor:
     def __init__(self, ps):
         self.ps = ps
@@ -86,6 +118,7 @@ class Governor:
     def reset(self):
         profile = CPU_LEVELS.get(self.mode, CPU_LEVELS['balanced']) if LIMITS[self.mode] else {}
         self.cpu_delays = {threshold: Delay() for levels in profile.values() for threshold in levels}
+        self.memory_guard = MemoryGuard()
         self.resource_gate = Delay()
         self.resource_reasons = []
 
@@ -157,11 +190,15 @@ class Governor:
             self.changed[pid] = (proc, desired)
         return f'Normal → {target}', True
 
-    def tick(self, db, cpu, ram, rate, candidates, mode, now, priorities=None):
+    def tick(self, db, cpu, ram, rate, candidates, mode, now, priorities=None, available=None):
         if mode != self.mode:
             self.mode = mode
             self.reset()
         levels, cpu_holds, resource_reasons = self.regulation(cpu, ram, rate, now)
+        threshold = (LIMITS[mode] or LIMITS['balanced'])[2]
+        guard = self.memory_guard.update(now,ram,threshold,available)
+        if guard and mode!='max':
+            resource_reasons = [r for r in resource_reasons if r!='RAM'] + ['RAM']
         priorities = dict(priorities) if priorities is not None else {}
         roots = []
         if self.supported and candidates:
@@ -193,7 +230,8 @@ class Governor:
                           if resource_reasons or priority in cpu_holds)
         active_priorities = set(priorities.values()) or {'normal'}
         reasons = (['CPU'] if active_priorities & cpu_holds else []) + resource_reasons
-        self.status = dict(mode=mode, rows=rows, errors=errors, pending=len(self.changed)-len(keep),
+        self.status = dict(mode=mode, memory_guard=guard, available_mb=None if available is None else round(available/2**20),
+                           rows=rows, errors=errors, pending=len(self.changed)-len(keep),
                            pressure=any(levels.get(priority, 0) for priority in active_priorities),
                            hold=bool(reasons), holds=affected, reasons=reasons,
                            priorities=priorities, levels=levels, supported=self.supported, at=time.time())

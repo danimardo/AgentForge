@@ -8,12 +8,14 @@ from pathlib import Path
 import threading
 import time
 
-from audit.resources import connect, register, report, ingest
+from audit.resources import connect, register, report, ingest, source_path
 from plugin.monitor import folder
-from audit import diagnostics, windows_features
+from audit import diagnostics, windows_features, cargo_budget
 from audit.dashboard import Dashboard, effective
 from plugin import projects
 from audit.governor import Governor, LIMITS
+from audit.live_processes import LiveProcesses, WATCH
+from audit.workloads import BATCH, inspect_command
 
 HOST, PORT = '127.0.0.1', 18743
 STOP = folder()/'pause-observer'
@@ -30,7 +32,7 @@ def refresh(db, changed=None):
     for root,label in list(db.execute('SELECT * FROM projects')):
         try:
             if changed is not None:
-                stamp = (Path(root)/'.local/arnes/ejecuciones-v2.csv').stat().st_mtime_ns
+                stamp = source_path(root,label).stat().st_mtime_ns
                 if stamp == changed.get(label):
                     continue
             results[label] = ingest(db,root,label)
@@ -61,7 +63,9 @@ def sample_loop(done, web):
 def sample(done, web):
     import psutil as ps
     db = connect()
+    leases = cargo_budget.connect()
     proc = ps.Process()
+    live = LiveProcesses(ps,web.governor.user)
     ps.cpu_percent()
     proc.cpu_percent()
     previous = time.monotonic()
@@ -72,19 +76,30 @@ def sample(done, web):
         elapsed = now-previous
         previous = now
         cpu = ps.cpu_percent()
-        ram = ps.virtual_memory().percent
-        candidates = []
+        memory = ps.virtual_memory()
+        ram = memory.percent
+        candidates, watched, kinds = [], [], {}
+        roots = [Path(r) for r, in db.execute('SELECT root FROM projects')]
         for p in ps.process_iter(['name']):
             name = (p.info['name'] or '').lower().removesuffix('.exe')
-            if name in ('cargo','rustc'):
+            if (name in ('cargo','rustc') or name in WATCH) and p.pid!=proc.pid:
                 try:
                     current = ps.Process(p.pid)
                     if current.name().lower().removesuffix('.exe') == name:
-                        candidates.append((current,name))
+                        kind = None
+                        if name in WATCH:
+                            try:
+                                kind = inspect_command(current,name,roots,web.governor.user)
+                            except (ps.Error,OSError,RuntimeError,ValueError):
+                                pass
+                            if kind:
+                                kinds[current] = kind
+                        target = watched if name in WATCH and kind not in BATCH else candidates
+                        target.append((current,name))
                 except ps.Error:
                     pass
         cargo = sum(name=='cargo' for _,name in candidates)
-        rust = len(candidates)-cargo
+        rust = sum(name=='rustc' for _,name in candidates)
         try:
             counters = ps.disk_io_counters()
             size = counters.read_bytes+counters.write_bytes if counters else None
@@ -96,11 +111,21 @@ def sample(done, web):
         wall = time.time()
         priorities = {label:effective(config,label,wall)['priority']
                       for label, in db.execute('SELECT label FROM projects')}
-        web.governor.tick(db,cpu,ram,rate,candidates,web.mode,now,priorities)
+        web.governor.tick(db,cpu,ram,rate,candidates,web.mode,now,priorities,memory.available)
+        try:
+            reserved = cargo_budget.active(leases,ps)
+            web.cargo = cargo_budget.budget(web.mode,live.cores,memory.total,memory.available,
+                                             rust,reserved,bool(web.governor.status.get('memory_guard')))
+        except sqlite3.Error:
+            web.cargo = None
+        web.rust_count = rust
+        web.processes = live.read(db,candidates+watched,web.governor,kinds)
         web.load = cpu,ram,rate
         errors = {label:count for label,(_,count) in web.dashboard.health.items()}
-        web.alerts.check(cpu,ram,errors,True)
-        delay = 2 if candidates or web.mode!='observe' or cpu>=75 or ram>=85 or (rate or 0)>=300 else 5
+        web.alerts.check(cpu,ram,errors,True,web.governor.status.get('memory_guard'))
+        delay = 2 if candidates or web.mode!='observe' or cpu>=75 or (rate or 0)>=300 else 5
+        if ram>=80:
+            delay = 1
         try:
             with db:
                 db.execute('INSERT OR IGNORE INTO samples VALUES(?,?,?,?,?,?,?,?,?)',
@@ -110,10 +135,19 @@ def sample(done, web):
         except sqlite3.OperationalError as exc:
             if not busy(exc):
                 raise
+    leases.close()
     db.close()
 
 
 class Local(BaseHTTPRequestHandler):
+    def handle(self):
+        # Navigating away during a report can close the socket. Avoid the
+        # default traceback handler when running under windowless pythonw.
+        try:
+            super().handle()
+        except (ConnectionError, TimeoutError):
+            return
+
     def setup(self):
         self.request.settimeout(2)
         super().setup()
@@ -123,6 +157,7 @@ class Local(BaseHTTPRequestHandler):
 
     def state(self):
         return dict(self.server.governor.status, requested=self.server.mode,
+                    cargo=self.server.cargo,rust_count=self.server.rust_count,
                     alive=self.server.worker.is_alive())
 
     def do_POST(self):
@@ -175,6 +210,7 @@ class Local(BaseHTTPRequestHandler):
                 data['analysis']=not (folder()/'pause-analysis').exists() and self.server.analyzer.is_alive()
                 data['sources']={k:v for k,v in self.server.sources.items() if k in data['projects']}
                 data['governor']=self.state()
+                data['processes']=self.server.processes
                 data['sampling']=self.server.worker.is_alive()
                 body,kind=json.dumps(data).encode(),'application/json'
             finally:
@@ -204,6 +240,8 @@ def serve():
         web.dashboard = Dashboard(folder()/'dashboard.json',done)
         web.dashboard.remember(db)
         web.mode = web.dashboard.config['mode']
+        web.cargo,web.rust_count = None,0
+        web.processes = []
         web.load = None
         web.alerts = windows_features.Alerts()
         web.governor=Governor(psutil)
@@ -230,7 +268,7 @@ def serve():
                     web.alerts.check(None,None,{},False)
                 elif web.load:
                     cpu,ram,rate = web.load
-                    if cpu<80 and ram<85 and (rate or 0)<200:
+                    if cpu<80 and ram<85 and (rate or 0)<200 and not web.governor.status.get('memory_guard'):
                         web.dashboard.scan(db)
                 web.handle_request()
         finally:

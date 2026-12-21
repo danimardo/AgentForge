@@ -588,7 +588,7 @@ En Interactivo, los proyectos en segundo plano pasan a prioridad inferior al 50 
 
 La presión debe mantenerse al menos 6 segundos entre muestras. La recuperación exige 15 segundos por debajo del umbral con margen de 5 puntos de CPU, 3 de RAM y 20 % del caudal de disco. El tráfico de disco es una aproximación y puede ser alto en una unidad rápida sin que esté saturada.
 
-Se reduce la prioridad de normal a inferior a normal o baja para cargo.exe y rustc.exe del usuario del observador, con directorio de trabajo dentro de un proyecto registrado y un antecesor claude.exe o codex.exe del mismo usuario. La identificación por nombre y carpeta es heurística. Puede omitir agentes lanzados mediante otros intérpretes y procesos breves entre muestras. El panel muestra los candidatos actuales. La prioridad depende de la CPU global y no limita el porcentaje que puede consumir un proceso.
+Se reduce la prioridad de normal a inferior a normal o baja para Cargo, rustc y tareas reconocidas de compilación o pruebas del usuario del observador, con directorio de trabajo dentro de un proyecto registrado y un antecesor claude.exe o codex.exe del mismo usuario. La identificación por nombre y carpeta es heurística. Puede omitir agentes lanzados mediante otros intérpretes y procesos breves entre muestras. El panel muestra los candidatos actuales. La prioridad depende de la CPU global y no limita el porcentaje que puede consumir un proceso.
 
 Al recuperar margen, cambiar a observación o detener con `python -I agentforge.py resources stop`, el observador intenta restaurar cada proceso que siga vivo con la prioridad asignada. Si se fuerza el cierre del observador, pueden conservarla hasta salir. No se termina ninguna compilación.
 
@@ -608,3 +608,59 @@ if ($LASTEXITCODE -eq 0) { cargo build }
 ```
 
 La etiqueta es opcional. Sin ella se usa la carpeta actual. La espera se aplica si se alcanza cualquiera de los tres umbrales de aplazamiento. Devuelve error tras 120 segundos de espera o si falta el observador o una muestra reciente. En observación deja pasar la tarea con una lectura válida. Los comandos que no consultan esta señal arrancan como siempre. No reserva capacidad entre lanzamientos simultáneos. Mantén las guardias y verificaciones existentes.
+
+### Procesos de Windows por proyecto
+
+Abre la pestaña individual para consultar la última muestra, independiente del periodo histórico. El PID permite localizar la fila en Detalles del Administrador de tareas y comparar la columna Prioridad base. La CPU se calcula entre dos lecturas del mismo proceso respecto al total de procesadores lógicos. La primera lectura muestra un guion. La RAM corresponde al conjunto de trabajo en MiB y puede incluir memoria compartida.
+
+Se muestran procesos del usuario cuya carpeta de trabajo pertenece al proyecto. Si hay raíces anidadas se toma la más específica. Deno, Java y esbuild se muestran en solo lectura. Una carpeta coincidente no demuestra que un agente haya iniciado el proceso. Solo se regulan procesos con agente verificado. La prioridad inicial es la primera observada durante el seguimiento o la anterior al cambio de AgentForge. Estos datos se mantienen en memoria y no se guardan argumentos ni rutas en la tabla.
+
+### Tareas adicionales y protección de memoria
+
+El observador distingue órdenes explícitas de compilación y pruebas de Node (Vite, Tauri, Next, TypeScript, Vitest, Jest, Playwright y node --test), Python (-m pytest, unittest y build), Go, dotnet y Bun. Solo reconoce algunas formas de invocación. En estos ejecutables, los servidores de desarrollo detectados, las sesiones de vigilancia y las órdenes desconocidas quedan en solo lectura. Los argumentos se examinan localmente sin registrarlos.
+
+Cada proyecto muestra la duración acumulada y la espera de verificaciones fallidas por familia. Una repetición fallida requiere un fallo anterior de la misma rama y orden registrada sin éxito intermedio en la ventana. No mide tiempo ahorrable ni identifica la causa.
+
+Con tres lecturas ascendentes separadas por un máximo de seis segundos cada una, al menos tres segundos de historial, un aumento mínimo de seis puntos y uso del 70 % o mayor, se proyecta la tendencia ocho segundos. Si alcanza el 95 %, se activa la espera preventiva. Se activa también de inmediato al alcanzar el 95 % real o quedar como máximo 1 GiB disponible. Se recupera tras 15 segundos con margen de tres puntos por debajo del umbral del modo y al menos 1,5 GiB disponible. La alerta de Windows se reserva para una lectura crítica real. El panel muestra también la anticipación.
+
+La espera afecta a coordinadores que usan resources wait, incluidos proyectos preferentes. Observación simula y Máximo rendimiento solo informa. No se suspenden procesos ni se libera memoria de aplicaciones en marcha.
+
+### Paralelismo de Cargo
+
+El panel muestra el número de procesos rustc del ordenador, las reservas vivas y el máximo estimado para la siguiente invocación. Desde la carpeta de un proyecto registrado puedes consultar la estimación y lanzar una compilación con su entorno limitado.
+
+```powershell
+python -I F:\Apps\AgentForge\agentforge.py rust --plan
+python -I F:\Apps\AgentForge\agentforge.py rust cargo build
+```
+
+El lanzador conserva la salida y el código de la orden. También admite un ejecutable que inicie Cargo, por ejemplo `agentforge rust node scripts/verify.mjs`. No anides lanzadores ni sustituyas guardias obligatorias. En LexVox utiliza la guardia habitual una vez instalado el adaptador. Las órdenes ordinarias de Cargo y los procesos ya iniciados mantienen su configuración.
+
+En modo Interactivo, AgentForge dedica como máximo la mitad de los procesadores lógicos a los trabajos gestionados, con un máximo de cuatro por lanzamiento. Equilibrado dedica dos tercios, hasta seis, y Conservador un tercio, hasta dos. En equipos pequeños se admite al menos un trabajo si hay memoria suficiente. Observación simula y Máximo rendimiento deja la orden sin ajuste.
+
+El cálculo reserva el 18 % de la RAM en Interactivo, el 15 % en Equilibrado y el 22 % en Conservador, con un mínimo de 2 GiB en equipos de 8 GiB o más. Estima hasta 2 GiB por trabajo. Es una heurística, no un límite físico de RAM. Para evitar asignaciones simultáneas descuenta tanto los rustc activos como las reservas de procesos vivos, aunque puedan solaparse. Se comprueba PID y hora de creación y se ignoran las reservas de procesos terminados.
+
+Si no hay capacidad o el proyecto está en espera, el lanzador vuelve a comprobar cada dos segundos y devuelve 4 al agotar 120 segundos. Selecciona CARGO_BUILD_JOBS al iniciar el proceso hijo sin modificar el entorno global. Respeta valores inferiores del entorno y de build.jobs en las configuraciones locales habituales. Los argumentos explícitos -j o --jobs y herramientas que sustituyan el entorno pueden prevalecer. El límite se aplica a una invocación de Cargo. No controla los hilos de las pruebas ni suma automáticamente varios Cargo paralelos iniciados por un único script.
+
+### Adaptador local de LexVox
+
+Desde AgentForge, el siguiente par de órdenes permite activar o revertir la integración de la guardia local v3. Ejecuta solo la que corresponda.
+
+```powershell
+python -I integrations/lexvox/cargo_jobs.py Z:\LexVox
+python -I integrations/lexvox/cargo_jobs.py Z:\LexVox --undo
+```
+
+La primera conserva una copia .ps1.pre-agentforge-jobs junto a la guardia. El instalador comprueba que Git ignore el archivo y evita sobrescribir cambios externos al revertir. Cada guardia debe ejecutarse en su propio pwsh -File. Para órdenes directas de compilación o pruebas de Cargo, el adaptador consulta el presupuesto después de adquirir el turno local. Si el observador no responde, usa un trabajo. Se mantienen los controles de disco, slots y registro. Playwright y las demás órdenes no solicitan reserva.
+
+### Lectura de las gráficas y navegación
+
+En Rendimiento, coloca el puntero sobre una barra del historial de CPU o pulsa sobre ella. El recuadro muestra el porcentaje y la fecha y hora locales de la muestra, incluidos los segundos. La posición corresponde a la muestra registrada, aunque los intervalos entre barras varíen. Usa Tab para enfocar el gráfico, las flechas para recorrerlo, Inicio y Fin para ir a los extremos y Escape para cerrar el recuadro. Las barras de CPU y RAM de las tarjetas muestran la lectura más reciente.
+
+Al elegir Resumen o cualquier pestaña de proyecto se cierra Configuración. El filtro de carpetas permanece disponible al volver a abrirla y no restringe las pestañas.
+
+### Documentalia
+
+Para el proyecto registrado como Documentalia se lee el historial de la raíz en `.local/verification/runs.jsonl`. Solo se incorporan los resultados PASA y FALLA del benchmark completo y de sus variantes conocidas. Las entradas EN_CURSO y los controles documentales independientes no cuentan como ejecuciones. La familia benchmark agrupa la puerta completa. AgentForge muestra su duración redondeada al segundo, el resultado y la espera anterior al comienzo, sin importar textos de tareas ni salidas de herramientas. Los registros antiguos sin waitSeconds figuran con espera cero por falta de medición. La comparación de recuperaciones usa la misma variante de la orden, sin exigir que el código sea idéntico.
+
+Para previsualizar la puerta de Documentalia usa `wails3 task benchmark:plan` en la raíz correspondiente. Al ejecutar la puerta real, el arnés consulta el observador y serializa las ejecuciones entre los worktrees que incorporan el cambio.

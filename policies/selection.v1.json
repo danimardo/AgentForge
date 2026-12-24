@@ -1,0 +1,786 @@
+{
+  "version": "1.0.0-rc2",
+  "status": "Aprobada para experimentación · sin despliegue",
+  "simulate": true,
+  "expires": "2027-01-22",
+  "history": [
+    {
+      "date": "2026-12-22",
+      "version": "1.0.0-rc1",
+      "event": "Definición aprobada. Primera matriz propuesta sin activar."
+    },
+    {
+      "date": "2026-12-23",
+      "version": "1.0.0-rc2",
+      "event": "Aprobadas las decisiones E01–E13. Ejecución automática todavía desactivada."
+    }
+  ],
+  "budget": {
+    "normal": 3,
+    "surplus": 5,
+    "enabled": false,
+    "api_limit": 0,
+    "rule": "3 % normal y hasta 5 % solo con excedente comprobado cerca de renovación. Sin cuota conocida, comenzar con un ensayo y 25.000 tokens diarios por proveedor. API de pago prohibida.",
+    "initialRuns": 1,
+    "initialTokens": 25000,
+    "maxRuns": 5,
+    "maxTokens": 250000
+  },
+  "risks": [
+    "trivial",
+    "bajo",
+    "medio",
+    "alto",
+    "crítico"
+  ],
+  "minimumPairs": [
+    3,
+    5,
+    10,
+    20,
+    30
+  ],
+  "maturity": [
+    "Sin evaluar",
+    "Candidata",
+    "Experimental",
+    "Validada provisionalmente",
+    "Aprobada",
+    "Consolidada",
+    "En revisión",
+    "Retirada"
+  ],
+  "decisions": [
+    {
+      "id": "D01",
+      "title": "Cobertura",
+      "rule": "Incluir proveedores actuales y futuros solo donde estén permitidos."
+    },
+    {
+      "id": "D02",
+      "title": "Clasificación",
+      "rule": "Inferir tipo, tecnología, dificultad, riesgo, alcance, contexto, verificabilidad, reversibilidad, ambigüedad y dependencias. Confirmar los supuestos."
+    },
+    {
+      "id": "D03",
+      "title": "Objetivo",
+      "rule": "Preservar calidad y seguridad. Optimizar tiempo y coste hasta aceptación incluyendo revisión y reintentos."
+    },
+    {
+      "id": "D04",
+      "title": "Perfiles",
+      "rule": "Medir cada proveedor, versión, modelo y esfuerzo por separado. Un esfuerzo superior no garantiza mejor resultado."
+    },
+    {
+      "id": "D05",
+      "title": "Novedades",
+      "rule": "Detectar versiones nuevas en el inventario. Ensayar con presupuesto aprobado y exigir autorización humana para sustituir."
+    },
+    {
+      "id": "D06",
+      "title": "Validación",
+      "rule": "Comparar históricos equivalentes, después casos reproducibles aislados y finalmente pilotos de bajo riesgo autorizados."
+    },
+    {
+      "id": "D07",
+      "title": "Presupuesto",
+      "rule": "Reservar capacidad para producción, adaptar ensayos al excedente y separar dinero de cuota."
+    },
+    {
+      "id": "D08",
+      "title": "Escalado",
+      "rule": "Diagnosticar contexto, infraestructura, coste y errores antes de cambiar de modelo. Parar tras dos fallos equivalentes sin hipótesis nueva."
+    },
+    {
+      "id": "D09",
+      "title": "Proveedor",
+      "rule": "Considerar permisos, calidad, cuota, latencia, coste y transferencia de contexto antes de cambiar."
+    },
+    {
+      "id": "D10",
+      "title": "Equipo",
+      "rule": "Minimizar agentes y validaciones duplicadas. Un ejecutor en trabajo trivial y revisión independiente en riesgo alto."
+    },
+    {
+      "id": "D11",
+      "title": "Autonomía",
+      "rule": "Operar dentro de límites aprobados. Cambios permanentes, proveedores y ampliaciones presupuestarias requieren al propietario."
+    },
+    {
+      "id": "D12",
+      "title": "Registro",
+      "rule": "Versionar JSON en Git, generar Markdown y consultar evidencia SQLite desde CLI y panel."
+    },
+    {
+      "id": "D13",
+      "title": "Madurez",
+      "rule": "Separar hechos externos, hipótesis y resultados locales. Los mínimos de pares solo abren revisión."
+    },
+    {
+      "id": "D14",
+      "title": "Punto de partida",
+      "rule": "Contrastar los arneses y las mediciones con fuentes oficiales. Usar la guía comparativa aportada como fuente secundaria."
+    },
+    {
+      "id": "D15",
+      "title": "Adopción",
+      "rule": "Fijar versión por proyecto con excepciones locales, diferencias, piloto y reversión aprobados por proyecto o grupo. Respetar trabajos en curso."
+    },
+    {
+      "id": "D16",
+      "title": "Coordinación",
+      "rule": "Acotar contexto, reutilizar scripts y entregar objetivos, referencias, pruebas y pendientes sin secretos."
+    },
+    {
+      "id": "D17",
+      "title": "Centro de modelos",
+      "rule": "Ofrecer nueve vistas y simulación explicable sin ejecutar agentes."
+    },
+    {
+      "id": "E01",
+      "title": "Matriz",
+      "rule": "Usar la matriz como hipótesis para pruebas aisladas. Sin cambios en producción."
+    },
+    {
+      "id": "E02",
+      "title": "Presupuesto",
+      "rule": "Reservar producción primero. Pausar ante consumo adelantado. Sin gasto adicional por API."
+    },
+    {
+      "id": "E03",
+      "title": "Autonomía",
+      "rule": "Diseñar, repetir y descartar ensayos dentro de proveedores y límites autorizados. Presentar propuestas con evidencia."
+    },
+    {
+      "id": "E04",
+      "title": "Cuota desconocida",
+      "rule": "Combinar historial, carga y señales de agotamiento. Suspender ante riesgo o consumo incontrolable. Sin excedente."
+    },
+    {
+      "id": "E05",
+      "title": "Límites diarios",
+      "rule": "Por proveedor, empezar con 1 ensayo y 25.000 tokens. Crecer gradualmente hasta 5 y 250.000. Incluir entradas, salidas y reintentos. Reducir con actividad."
+    },
+    {
+      "id": "E06",
+      "title": "Biblioteca",
+      "rule": "Incluir casos sintéticos, históricos y actuales aislados. Reutilizar errores y excluir datos sensibles. Respetar permisos por proyecto."
+    },
+    {
+      "id": "E07",
+      "title": "Recursos",
+      "rule": "Prioridad inferior, preferencia por inactividad y noche. Vigilar CPU, RAM y disco, evitar compilaciones concurrentes y permitir pausa manual."
+    },
+    {
+      "id": "E08",
+      "title": "Novedades",
+      "rule": "Comprobar fuentes oficiales e inventarios diariamente, contrastar evaluaciones, detectar retiradas y planificar pruebas."
+    },
+    {
+      "id": "E09",
+      "title": "Comunicación",
+      "rule": "Panel, informe semanal y avisos locales de Windows según importancia. Registrar decisiones y motivos sin reiterar descartes."
+    },
+    {
+      "id": "E10",
+      "title": "Aprobación",
+      "rule": "Permitir selección individual, por proyecto o transversal con exclusiones. Mostrar diferencias, evidencia, riesgos y retorno antes de aplicar."
+    },
+    {
+      "id": "E11",
+      "title": "Despliegue",
+      "rule": "Ampliar progresivamente tras autorización. Vigilar, revertir futuras asignaciones y exigir nueva aprobación para reactivar. Conservar código y trabajos en curso."
+    },
+    {
+      "id": "E12",
+      "title": "Evaluación",
+      "rule": "Comparar hasta aceptación con revisión y reintentos. Exigir controles completos, calidad preservada y revisión independiente en riesgo alto. Presentar contrapartidas de calidad o tiempo."
+    },
+    {
+      "id": "E13",
+      "title": "Reversión",
+      "rule": "Revertir ante fallo crítico atribuible o dos graves atribuibles. Suspender ante sospecha de seguridad o integridad. Investigar infraestructura aparte. Congelar ampliación si faltan datos o se contradicen."
+    }
+  ],
+  "dimensions": {
+    "tech": {
+      "label": "Tecnología",
+      "values": [
+        "general",
+        "Rust",
+        "Go",
+        "web",
+        "Python",
+        "SQL"
+      ]
+    },
+    "difficulty": {
+      "label": "Dificultad",
+      "values": [
+        "media",
+        "baja",
+        "alta"
+      ]
+    },
+    "risk": {
+      "label": "Riesgo",
+      "values": [
+        "medio",
+        "trivial",
+        "bajo",
+        "alto",
+        "crítico"
+      ]
+    },
+    "scope": {
+      "label": "Alcance",
+      "values": [
+        "módulo",
+        "puntual",
+        "transversal"
+      ]
+    },
+    "context": {
+      "label": "Contexto",
+      "values": [
+        "acotado",
+        "extenso"
+      ]
+    },
+    "verification": {
+      "label": "Verificación",
+      "values": [
+        "automática",
+        "manual",
+        "incierta"
+      ]
+    },
+    "reversal": {
+      "label": "Reversión",
+      "values": [
+        "fácil",
+        "difícil",
+        "irreversible"
+      ]
+    },
+    "ambiguity": {
+      "label": "Ambigüedad",
+      "values": [
+        "baja",
+        "alta"
+      ]
+    },
+    "dependencies": {
+      "label": "Dependencias",
+      "values": [
+        "internas",
+        "ninguna",
+        "externas"
+      ]
+    },
+    "failures": {
+      "label": "Fallos equivalentes sin hipótesis nueva",
+      "values": [
+        "0",
+        "1",
+        "2+"
+      ]
+    },
+    "capacity": {
+      "label": "Capacidad simulada",
+      "values": [
+        "suficiente",
+        "agotada",
+        "desconocida"
+      ]
+    }
+  },
+  "sources": {
+    "Anthropic": "https://platform.claude.com/docs/en/models/overview",
+    "OpenAI": "https://developers.openai.com/api/docs/guides/model-selection",
+    "Google": "https://antigravity.google/docs/cli/headless/"
+  },
+  "catalog": [
+    {
+      "id": "claude-haiku-5-5",
+      "provider": "Anthropic",
+      "name": "Haiku 5.5",
+      "source": "Anthropic",
+      "availability": "Por verificar en cada proyecto",
+      "notes": "Claude API, verificar adaptador CLI",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-sonnet-5-6",
+      "provider": "Anthropic",
+      "name": "Sonnet 5.6",
+      "source": "Anthropic",
+      "availability": "Por verificar en cada proyecto",
+      "notes": "Claude API, verificar adaptador CLI",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-opus-5-6",
+      "provider": "Anthropic",
+      "name": "Opus 5.6",
+      "source": "Anthropic",
+      "availability": "Por verificar en cada proyecto",
+      "notes": "Claude API, verificar adaptador CLI",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-opus-5-5",
+      "provider": "Anthropic",
+      "name": "Opus 5.5",
+      "source": "Anthropic",
+      "availability": "Por verificar en cada proyecto",
+      "notes": "Referencia histórica",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "provider": "Anthropic",
+      "name": "Sonnet 5.5",
+      "source": "Anthropic",
+      "availability": "Por verificar en cada proyecto",
+      "notes": "Referencia histórica",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "gpt-6-luna",
+      "provider": "OpenAI",
+      "name": "Luna 6",
+      "source": "OpenAI",
+      "availability": "Por verificar en cada proyecto",
+      "notes": "Inventario de subagentes de esta sesión",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "provider": "OpenAI",
+      "name": "Terra 6.1",
+      "source": "OpenAI",
+      "availability": "Por verificar en cada proyecto",
+      "notes": "Inventario de subagentes de esta sesión",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ]
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "provider": "OpenAI",
+      "name": "Sol 6.2",
+      "source": "OpenAI",
+      "availability": "Por verificar en cada proyecto",
+      "notes": "Inventario de subagentes de esta sesión",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ]
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "provider": "OpenAI",
+      "name": "Astra 6.3",
+      "source": "OpenAI",
+      "availability": "Por verificar en cada proyecto",
+      "notes": "Inventario de subagentes de esta sesión",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ]
+    },
+    {
+      "id": "gemini-4-carbon",
+      "provider": "Google",
+      "name": "Gemini Carbon",
+      "source": "Google",
+      "availability": "Por verificar en cada proyecto",
+      "notes": "Antigravity CLI",
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "gemini-helium",
+      "provider": "Google",
+      "name": "Gemini Helium",
+      "source": "Google",
+      "availability": "Por verificar en cada proyecto",
+      "notes": "Antigravity CLI",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "AgentForge",
+      "providers": [
+        "OpenAI",
+        "Anthropic"
+      ],
+      "note": "Solo adaptadores explícitos. Exigir aprobación para adoptar.",
+      "activeVersion": null,
+      "proposalOnly": false
+    },
+    {
+      "name": "Diagramas",
+      "providers": [
+        "Anthropic",
+        "OpenAI"
+      ],
+      "note": "Aislar escritores, integrar por coordinador y serializar validaciones pesadas. Confirmar equivalencias.",
+      "activeVersion": null,
+      "proposalOnly": false
+    },
+    {
+      "name": "Documentalia",
+      "providers": [
+        "Anthropic"
+      ],
+      "note": "Google pendiente del lanzador Go. Gobierno sujeto a autorización.",
+      "activeVersion": null,
+      "proposalOnly": false
+    },
+    {
+      "name": "LexVox",
+      "providers": [
+        "Anthropic"
+      ],
+      "note": "Sonnet coordina. Reservar Opus para revisión o escalado autorizado.",
+      "activeVersion": null,
+      "proposalOnly": false
+    },
+    {
+      "name": "license-server",
+      "providers": [
+        "Anthropic"
+      ],
+      "note": "Opus solo revisa. Seguridad requiere revisión humana y una validación pesada simultánea.",
+      "activeVersion": null,
+      "proposalOnly": false
+    },
+    {
+      "name": "RealTime-Translate",
+      "providers": [
+        "Anthropic",
+        "OpenAI"
+      ],
+      "note": "OpenAI solo para propuestas de lectura. Omitir Google hasta concretar encargos permitidos.",
+      "activeVersion": null,
+      "proposalOnly": true
+    },
+    {
+      "name": "Laboratorio",
+      "providers": [
+        "Anthropic",
+        "OpenAI",
+        "Google"
+      ],
+      "note": "Escenario ficticio para comparar perfiles sin permisos de ejecución.",
+      "activeVersion": null,
+      "proposalOnly": false
+    }
+  ],
+  "profiles": {
+    "complex": [
+      {
+        "model": "claude-sonnet-5-6",
+        "effort": "high"
+      },
+      {
+        "model": "gpt-6.3-astra",
+        "effort": "high"
+      },
+      {
+        "model": "gemini-helium",
+        "effort": "high"
+      }
+    ],
+    "review": [
+      {
+        "model": "claude-opus-5-6",
+        "effort": "high"
+      },
+      {
+        "model": "gpt-6.3-astra",
+        "effort": "high"
+      },
+      {
+        "model": "gemini-4-carbon",
+        "effort": "high"
+      }
+    ]
+  },
+  "assignments": [
+    {
+      "id": "documentacion",
+      "task": "Documentación acotada",
+      "role": "Redacción",
+      "goal": "Fidelidad con coste bajo",
+      "options": [
+        {
+          "model": "claude-haiku-5-5",
+          "effort": "high"
+        },
+        {
+          "model": "gpt-6-luna",
+          "effort": "low"
+        },
+        {
+          "model": "gemini-helium",
+          "effort": "low"
+        }
+      ],
+      "escalate": "Revisar referencias si cambia el contrato",
+      "basis": "Hipótesis pendiente de pares locales"
+    },
+    {
+      "id": "pruebas",
+      "task": "Pruebas de contrato cerrado",
+      "role": "Pruebas",
+      "goal": "Cobertura reproducible",
+      "options": [
+        {
+          "model": "claude-haiku-5-5",
+          "effort": "high"
+        },
+        {
+          "model": "gpt-6.1-terra",
+          "effort": "medium"
+        },
+        {
+          "model": "gemini-helium",
+          "effort": "medium"
+        }
+      ],
+      "escalate": "Aislar primero la causa de pruebas inestables",
+      "basis": "Hipótesis pendiente de pares locales"
+    },
+    {
+      "id": "automatizacion",
+      "task": "Automatización local",
+      "role": "Ejecución",
+      "goal": "Reutilizar scripts verificables",
+      "options": [
+        {
+          "model": "claude-sonnet-5-6",
+          "effort": "medium"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        {
+          "model": "gemini-helium",
+          "effort": "medium"
+        }
+      ],
+      "escalate": "Ensayar sin escritura antes de cambiar estado",
+      "basis": "Hipótesis pendiente de pares locales"
+    },
+    {
+      "id": "interfaz",
+      "task": "Interfaz y accesibilidad",
+      "role": "Implementación",
+      "goal": "Fidelidad visual y navegación",
+      "options": [
+        {
+          "model": "gpt-6.1-terra",
+          "effort": "medium"
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "effort": "medium"
+        },
+        {
+          "model": "gemini-helium",
+          "effort": "medium"
+        }
+      ],
+      "escalate": "Comparar capturas, teclado y estados de error",
+      "basis": "Hipótesis pendiente de pares locales"
+    },
+    {
+      "id": "implementacion",
+      "task": "Integración funcional",
+      "role": "Implementación",
+      "goal": "Cumplir contrato sin regresiones",
+      "options": [
+        {
+          "model": "claude-sonnet-5-6",
+          "effort": "medium"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        {
+          "model": "gemini-helium",
+          "effort": "medium"
+        }
+      ],
+      "escalate": "Dividir por interfaz y revisar dependencias",
+      "basis": "Hipótesis pendiente de pares locales"
+    },
+    {
+      "id": "diagnostico",
+      "task": "Diagnóstico entre componentes",
+      "role": "Investigación",
+      "goal": "Reproducción y causa demostrada",
+      "options": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "effort": "high"
+        },
+        {
+          "model": "gemini-helium",
+          "effort": "high"
+        }
+      ],
+      "escalate": "Aislar entorno y reducir el caso",
+      "basis": "Hipótesis pendiente de pares locales"
+    },
+    {
+      "id": "arquitectura",
+      "task": "Arquitectura transversal",
+      "role": "Diseño",
+      "goal": "Reversión y compatibilidad",
+      "options": [
+        {
+          "model": "claude-sonnet-5-6",
+          "effort": "high"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        {
+          "model": "gemini-helium",
+          "effort": "high"
+        }
+      ],
+      "escalate": "Exigir revisión independiente antes de adoptar",
+      "basis": "Hipótesis pendiente de pares locales"
+    },
+    {
+      "id": "revision",
+      "task": "Revisión crítica",
+      "role": "Revisión independiente",
+      "goal": "Detectar defectos graves",
+      "options": [
+        {
+          "model": "claude-opus-5-6",
+          "effort": "high"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        {
+          "model": "gemini-4-carbon",
+          "effort": "high"
+        }
+      ],
+      "escalate": "Resolver discrepancias con el propietario",
+      "basis": "Hipótesis pendiente de pares locales"
+    }
+  ],
+  "experiments": [
+    {
+      "id": "E1",
+      "task": "Go · integración de lanzador simulado",
+      "criterion": "Opus 5.5 medium frente a Sonnet 5.6 medium. Mismo contrato, errores y cancelación.",
+      "status": "Diseño · detenido"
+    },
+    {
+      "id": "E2",
+      "task": "Web · pestañas y tooltip",
+      "criterion": "Terra frente a Sol en medium. Misma navegación, teclado y valores en capturas.",
+      "status": "Diseño · detenido"
+    },
+    {
+      "id": "E3",
+      "task": "Rust · diagnóstico de concurrencia",
+      "criterion": "Sonnet 5.6 high frente a Opus 5.5 high. Reproducir la carrera y verificar el arreglo sin regresiones.",
+      "status": "Diseño · detenido"
+    },
+    {
+      "id": "E4",
+      "task": "Revisión con defectos sembrados",
+      "criterion": "Opus 5.5 frente a 5.6 en high. Cero omisiones críticas y contabilizar falsos positivos.",
+      "status": "Diseño · detenido"
+    }
+  ],
+  "guard": {
+    "minSavings": [
+      10,
+      15,
+      20,
+      25,
+      null
+    ],
+    "serious": 2,
+    "consumption": 20,
+    "acceptancePoints": 10
+  }
+}

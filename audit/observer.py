@@ -1,6 +1,9 @@
 """Per-user sampler. Loopback only, no project mutations."""
 import argparse
 import sqlite3
+import subprocess
+from contextlib import closing
+import http.client
 import datetime as dt
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -10,7 +13,7 @@ import time
 
 from audit.resources import connect, register, report, ingest, source_path
 from plugin.monitor import folder
-from audit import diagnostics, windows_features, cargo_budget
+from audit import watch, policy, diagnostics, windows_features, cargo_budget
 from audit.dashboard import Dashboard, effective
 from plugin import projects
 from audit.governor import Governor, LIMITS
@@ -118,6 +121,7 @@ def sample(done, web):
                                              rust,reserved,bool(web.governor.status.get('memory_guard')))
         except sqlite3.Error:
             web.cargo = None
+        web.building = bool(cargo or reserved) if web.cargo is not None else True
         web.rust_count = rust
         web.processes = live.read(db,candidates+watched,web.governor,kinds)
         web.load = cpu,ram,rate
@@ -164,14 +168,30 @@ class Local(BaseHTTPRequestHandler):
         host = '%s:%s'%self.server.server_address
         mode = self.path.removeprefix('/mode/')
         if (self.headers.get('Host') != host or self.headers.get('Origin') != 'http://'+host
-                or self.headers.get('X-AgentForge') != ('settings' if self.path=='/settings' else 'mode')):
+                or self.headers.get('X-AgentForge') != {'/settings':'settings','/models/simulate':'simulate','/models/pause':'pause'}.get(self.path,'mode')):
             return self.send_error(403)
         try:
-            if self.path=='/settings':
+            if self.path in ('/settings','/models/simulate','/models/pause'):
                 size = int(self.headers.get('Content-Length',0))
                 if not 0<size<=32768 or self.headers.get_content_type()!='application/json':
                     return self.send_error(400)
                 data = json.loads(self.rfile.read(size))
+                if self.path=='/models/pause':
+                    if not isinstance(data,dict) or set(data)!={'paused'}:
+                        return self.send_error(400)
+                    watch.pause(folder(),data['paused'])
+                    self.send_response(204)
+                    self.end_headers()
+                    return
+                if self.path=='/models/simulate':
+                    body = json.dumps(policy.simulate(data)).encode()
+                    self.send_response(200)
+                    self.send_header('Content-Type','application/json')
+                    self.send_header('Cache-Control','no-store')
+                    self.send_header('Content-Length',str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
                 self.server.dashboard.change(self.server.registry,data)
             elif self.path.startswith('/mode/') and mode in LIMITS:
                 if not self.server.worker.is_alive():
@@ -195,7 +215,14 @@ class Local(BaseHTTPRequestHandler):
         if self.headers.get('Host')!='%s:%s'%self.server.server_address:
             return self.send_error(403)
         if self.path=='/':
-            body,kind = PAGE.read_bytes(),'text/html'
+            body,kind = PAGE.read_bytes().replace(b'<!--model-center-->', b'<a href="/models" style="color:inherit">Centro de modelos</a> '),'text/html'
+        elif self.path == '/models':
+            body,kind = PAGE.with_name('model_center.html').read_bytes(),'text/html'
+        elif self.path == '/models/data':
+            payload = policy.dashboard()
+            payload['watch'] = watch.snapshot(folder())
+            payload['watch']['scheduler'] = hasattr(self.server,'worker') or getattr(self.server,'companion',False)
+            body,kind = json.dumps(payload).encode(),'application/json'
         elif self.path == '/governor':
             body,kind=json.dumps(self.state()).encode(),'application/json'
         elif self.path in ('/data/2','/data/24','/data/168'):
@@ -227,6 +254,64 @@ class Local(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def companion_loop(web):
+    """Serve the model center alongside an older observer until it stops or upgrades."""
+    scheduler = watch.Scheduler()
+    web.companion = True
+    web.timeout = 1
+    try:
+        while True:
+            if time.monotonic() >= getattr(web,'next_check',0):
+                web.next_check = time.monotonic()+10
+                try:
+                    with closing(http.client.HTTPConnection(HOST,PORT,timeout=2)) as conn:
+                        conn.request('GET','/models')
+                        if conn.getresponse().status!=404:
+                            return
+                    with closing(http.client.HTTPConnection(HOST,PORT,timeout=2)) as conn:
+                        conn.request('GET','/governor')
+                        status = json.load(conn.getresponse())
+                    with closing(watch.knowledge.readonly(folder()/'resources.sqlite')) as db:
+                        at,cpu,ram,disk,cargo,rust=db.execute(
+                            'SELECT at,cpu,ram,io,cargo,rust FROM samples ORDER BY at DESC LIMIT 1').fetchone()
+                    scheduler.check((cpu,ram,disk),[],status,cargo or rust or status.get('rows'),
+                                    status.get('alive') and 0 <= time.time()-at < 20)
+                except ConnectionRefusedError:
+                    return
+                except (OSError,sqlite3.Error,ValueError,TypeError,http.client.HTTPException):
+                    scheduler.stop()
+            web.handle_request()
+    finally:
+        scheduler.stop()
+
+
+def preview(companion=False):
+    class Preview(Local):
+        def do_GET(self):
+            if self.path=='/':
+                self.send_response(302)
+                self.send_header('Location',f'http://{HOST}:{PORT}/')
+                self.end_headers()
+                return
+            if self.path not in ('/models','/models/data'):
+                return self.send_error(404)
+            return super().do_GET()
+
+        def do_POST(self):
+            if self.path not in ('/models/simulate','/models/pause'):
+                return self.send_error(403)
+            return super().do_POST()
+
+    with HTTPServer((HOST,PORT+1 if companion else 0),Preview) as web:
+        if companion:
+            return companion_loop(web)
+        print(f'http://{HOST}:{web.server_port}/models',flush=True)
+        try:
+            web.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
 def serve():
     import psutil  # Fail before binding if the optional dependency is missing.
     done = threading.Event()
@@ -254,8 +339,16 @@ def serve():
         web.analyzer=threading.Thread(target=diagnostics.background,args=(done,),daemon=True)
         web.analyzer.start()
         web.worker.start()
+        scheduler = watch.Scheduler()
+        next_check = 0
         try:
             while not STOP.exists():
+                if time.monotonic()>=next_check:
+                    next_check = time.monotonic()+5
+                    try:
+                        scheduler.tick(web)
+                    except (OSError,subprocess.SubprocessError):
+                        next_check += 300
                 if time.monotonic()>=due:
                     if sum(p.stat().st_size for p in folder().glob('resources.sqlite*') if p.is_file())>=LIMIT:
                         raise SystemExit('Límite local alcanzado. Revisar almacenamiento.')
@@ -273,6 +366,7 @@ def serve():
                 web.handle_request()
         finally:
             done.set()
+            scheduler.stop()
             web.worker.join(4)
             web.analyzer.join(5)
             db.close()

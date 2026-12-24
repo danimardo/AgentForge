@@ -1,5 +1,9 @@
 # Estado y decisiones de AgentForge
 
+23 de diciembre de 2026 · [Centro de modelos y vigilancia local](politicas/README.md). Inventario diario, pausa y resumen semanal. Los controles de cuota y pilotos se prueban en aislamiento. Las llamadas experimentales a modelos siguen bloqueadas.
+
+22 de diciembre de 2026 · [Matriz de selección candidata](politicas/MATRIZ.md) y [simulador local](politicas/README.md). El 23 de diciembre se aprobó la matriz para experimentación y se verificó la simulación de reversión. Sin despliegues ni gasto experimental.
+
 19 de diciembre de 2026 · [Comparador de modelos](MODELOS.md) en observación. Verificados el archivo privado de dos intentos aislados y el selector de prioridades con datos simulados. Falta evidencia de entregas comparables en producción. La clasificación sugerida por palabras clave requiere revisión. La carga del equipo y el orden de los ensayos pueden sesgar los resultados.
 
 [Contexto por función](CONTEXTO.md) en observación. Probados alias, rangos, retención, recuperación tras bloqueo de escritura y vista con datos simulados. Falta contrastar tamaños en uso real y validar calidad antes de aplicar cambios a los encargos.

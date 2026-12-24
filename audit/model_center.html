@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentForge · Centro de modelos</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#091422;--panel:#14263a;--border:#36506b;--text:#edf6ff;--muted:#abc1d5;--accent:#72e5d3;--warn:#ffbf78}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif;margin:0 auto;max-width:1180px;padding:clamp(16px,4vw,48px)}
+header,.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+header{justify-content:space-between}
+header p{margin:0 0 4px;color:var(--accent);font-weight:700;font-size:.875rem}
+h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.15;margin:0}
+h2{color:var(--accent);font-size:1.3rem;margin:0 0 8px}h3{font-size:1.06rem;margin:0 0 6px}
+p{margin:8px 0 12px}p,small,th{color:var(--muted)}
+a{color:var(--accent);text-underline-offset:.2em}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0}
+nav a{font-size:.92rem;padding:6px 9px;border-radius:6px;background:var(--panel);text-decoration:none}
+nav a:hover,button:hover{border-color:var(--accent);text-decoration:underline}
+.skip{position:absolute;transform:translateY(-200px);padding:8px;background:var(--panel)}
+.skip:focus{transform:none}
+button,select,input{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:7px 10px;max-width:100%}
+button{cursor:pointer}button:disabled,select:disabled{opacity:.65;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+section{padding-top:18px;border-top:1px solid var(--border);margin-top:24px;scroll-margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}
+article{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;min-width:0;overflow-wrap:anywhere}
+article p:last-child{margin-bottom:0}
+.metric{font-size:1.5rem;font-weight:650;display:block}
+.note{border-left:3px solid var(--accent);padding:8px 12px;background:var(--panel)}
+.warn{color:var(--warn)}
+.scroll{overflow:auto;max-width:100%;margin:12px 0}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top;min-width:6.25rem;overflow-wrap:anywhere}
+th[scope=row]{color:var(--text)}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600;min-width:0}
+label select,label input{width:100%;min-width:0}
+fieldset{min-width:0;margin:12px 0;border:1px solid var(--border);border-radius:8px;padding:12px}
+legend{padding:0 6px;color:var(--muted)}
+#resultado{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<a href="#contenido" class="skip">Saltar al contenido</a>
+<header>
+ <div><p>AGENTFORGE / LOCAL</p><h1>Centro de modelos</h1></div>
+ <div class="actions"><a href="/">Volver a Rendimiento</a><button type="button" id="actualizar">Actualizar</button></div>
+</header>
+<nav aria-label="Centro de modelos">
+ <a href="#resumen">Resumen</a>
+ <a href="#catalogo">Catálogo</a>
+ <a href="#asignaciones">Asignaciones</a>
+ <a href="#decisiones">Decisiones</a>
+ <a href="#experimentos">Experimentos</a>
+ <a href="#comparativas">Comparativas</a>
+ <a href="#recomendaciones">Recomendaciones</a>
+ <a href="#presupuestos">Presupuestos</a>
+ <a href="#historico">Histórico</a>
+ <a href="#simulador">Simulador</a>
+</nav>
+<main id="contenido" tabindex="-1">
+ <p id="estado" role="status">Cargando datos locales…</p>
+ <section id="resumen" aria-labelledby="titulo-resumen">
+  <h2 id="titulo-resumen">Resumen</h2><div id="datos-resumen"></div>
+ </section>
+ <section id="catalogo" aria-labelledby="titulo-catalogo">
+  <h2 id="titulo-catalogo">Catálogo</h2><div id="datos-catalogo"></div>
+ </section>
+ <section id="asignaciones" aria-labelledby="titulo-asignaciones">
+  <h2 id="titulo-asignaciones">Asignaciones</h2><div id="datos-asignaciones"></div>
+ </section>
+ <section id="decisiones" aria-labelledby="titulo-decisiones">
+  <h2 id="titulo-decisiones">Decisiones</h2><div id="datos-decisiones"></div>
+ </section>
+ <section id="experimentos" aria-labelledby="titulo-experimentos">
+  <h2 id="titulo-experimentos">Experimentos</h2><div id="datos-experimentos"></div>
+ </section>
+ <section id="comparativas" aria-labelledby="titulo-comparativas">
+  <h2 id="titulo-comparativas">Comparativas</h2><div id="datos-comparativas"></div>
+ </section>
+ <section id="recomendaciones" aria-labelledby="titulo-recomendaciones">
+  <h2 id="titulo-recomendaciones">Recomendaciones</h2><div id="datos-recomendaciones"></div>
+ </section>
+ <section id="presupuestos" aria-labelledby="titulo-presupuestos">
+  <h2 id="titulo-presupuestos">Presupuestos</h2><div id="datos-presupuestos"></div>
+ </section>
+ <section id="historico" aria-labelledby="titulo-historico">
+  <h2 id="titulo-historico">Histórico</h2><div id="datos-historico"></div>
+ </section>
+ <section id="simulador" aria-labelledby="titulo-simulador">
+  <h2 id="titulo-simulador">Simulador</h2>
+  <p class="note">Solo simulación. Cualquier cambio queda pendiente de aprobación humana.</p>
+  <div id="datos-simulador"></div>
+  <p id="resultado" role="status"></p>
+  <div id="detalle-simulacion"></div>
+ </section>
+</main>
+<script>
+'use strict'
+const byId=id=>document.getElementById(id)
+const content=id=>byId('datos-'+id)
+const number=new Intl.NumberFormat('es-ES')
+const fmt=value=>value==null||value===''?'—':typeof value==='number'?number.format(value):String(value)
+const join=items=>items?.length?items.join(' · '):'—'
+const field=(label,key)=>[label,row=>row[key]]
+const refresh=byId('actualizar')
+const status=byId('estado')
+const result=byId('resultado')
+let modelNames=new Map()
+function el(parent,tag,value,cls){
+ const node=document.createElement(tag)
+ if(value!=null)node.textContent=value
+ if(cls)node.className=cls
+ parent.append(node)
+ return node
+}
+function table(parent,label,columns,rows){
+ const region=el(parent,'div',null,'scroll')
+ region.tabIndex=0
+ region.setAttribute('role','region')
+ region.setAttribute('aria-label',label)
+ const body=el(region,'table')
+ const header=el(el(body,'thead'),'tr')
+ for(const [name] of columns)el(header,'th',name).scope='col'
+ const entries=el(body,'tbody')
+ for(const entry of rows){
+  const row=el(entries,'tr')
+  columns.forEach(([,read],index)=>{
+   const cell=el(row,index===0?'th':'td',fmt(read(entry)))
+   if(index===0)cell.scope='row'
+  })
+ }
+}
+function rows(id,label,columns,entries,empty){
+ const parent=content(id)
+ parent.replaceChildren()
+ if(entries?.length)table(parent,label,columns,entries)
+ else el(parent,'p',empty)
+ return parent
+}
+function list(parent,items){
+ if(!items?.length)return
+ const ul=el(parent,'ul')
+ for(const item of items)el(ul,'li',item)
+}
+function selectField(parent,label,name,options,placeholder,required=false){
+ const wrapper=el(parent,'label',label)
+ const select=el(wrapper,'select')
+ select.name=name
+ select.required=required
+ el(select,'option',placeholder).value=''
+ for(const [key,value] of options)el(select,'option',value).value=key
+ return select
+}
+function modelLabel(model){
+ return modelNames.get(model)||model
+}
+function configuration(option){
+ return [modelLabel(option.model),option.effort].filter(Boolean).join(' · ')
+}
+const choices=items=>[...new Set(items.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')).map(value=>[value,value])
+const taskChoices=assignments=>assignments.map(entry=>[entry.id,entry.task])
+
+function renderOverview(data){
+ const parent=content('resumen')
+ parent.replaceChildren()
+ const cards=el(parent,'div',null,'grid')
+ for(const [label,value] of [
+  ['Versión',data.version],['Estado',data.status],['Modelos en el catálogo',data.catalog.length],
+  ['Proyectos auditados',data.comparisons.length]
+ ]){
+  const card=el(cards,'article')
+  el(card,'small',label)
+  el(card,'span',fmt(value),'metric')
+ }
+ if(data.risks.length){
+  el(parent,'h3','Niveles de riesgo')
+  list(parent,data.risks)
+ }
+}
+function renderCatalog(data){
+ const parent=rows('catalogo','Modelos del catálogo',[
+  field('Modelo','name'),field('Proveedor','provider'),['Esfuerzos',row=>join(row.efforts)],
+  field('Disponibilidad','availability'),field('Fuente','source'),field('Notas','notes')
+ ],data.catalog,'Sin modelos registrados.')
+ const sources=Object.entries(data.sources)
+ if(sources.length){
+  el(parent,'h3','Fuentes del catálogo')
+  const links=el(parent,'ul')
+  for(const [name,value] of sources){
+   const entry=el(links,'li')
+   let url
+   try{url=new URL(value)}catch{}
+   if(url?.protocol==='https:'||url?.protocol==='http:')el(entry,'a',name).href=url.href
+   else entry.textContent=name
+  }
+ }
+}
+function renderAssignments(data){
+ const parent=rows('asignaciones','Asignaciones candidatas',[
+  field('Tarea','task'),field('Rol','role'),field('Objetivo','goal'),
+  ['Modelos y esfuerzo',row=>join(row.options.map(configuration))],
+  field('Escalado','escalate'),field('Base','basis')
+ ],data.assignments,'Sin asignaciones candidatas.')
+ el(parent,'h3','Proveedores por proyecto')
+ if(data.projects.length)table(parent,'Proveedores por proyecto',[
+  field('Proyecto','name'),['Proveedores',row=>join(row.providers)],field('Nota','note')
+ ],data.projects)
+ else el(parent,'p','Sin proyectos registrados.')
+}
+function renderRecommendations(assignments){
+ const parent=content('recomendaciones')
+ const previous=Object.fromEntries([...parent.querySelectorAll('select')].map(select=>[select.name,select.value]))
+ parent.replaceChildren()
+ el(parent,'p','Propuestas para revisión. La aprobación de cada asignación corresponde a una persona.','note')
+ const filters=el(parent,'fieldset')
+ el(filters,'legend','Filtrar propuestas')
+ const grid=el(filters,'div',null,'grid')
+ const task=selectField(grid,'Tarea','task',taskChoices(assignments),'Todas')
+ const role=selectField(grid,'Rol','role',choices(assignments.map(row=>row.role)),'Todos')
+ const goal=selectField(grid,'Objetivo','goal',choices(assignments.map(row=>row.goal)),'Todos')
+ const selectors=[task,role,goal]
+ for(const select of selectors){
+  if([...select.options].some(option=>option.value===previous[select.name]))select.value=previous[select.name]
+  select.addEventListener('change',renderMatches)
+ }
+ const count=el(parent,'p')
+ count.setAttribute('role','status')
+ const matches=el(parent,'div',null,'grid')
+ function renderMatches(){
+  const entries=assignments.filter(row=>(!task.value||row.id===task.value)&&(!role.value||row.role===role.value)&&(!goal.value||row.goal===goal.value))
+  count.textContent=entries.length?fmt(entries.length)+(entries.length===1?' propuesta':' propuestas'):'Sin propuestas para estos filtros.'
+  matches.replaceChildren()
+  for(const entry of entries){
+   const card=el(matches,'article')
+   el(card,'h3',entry.task)
+   el(card,'small',join([entry.role,entry.goal].filter(Boolean)))
+   list(card,entry.options.map(configuration))
+   if(entry.basis)el(card,'p',entry.basis)
+   if(entry.escalate)el(card,'p','Escalado · '+entry.escalate)
+  }
+ }
+ renderMatches()
+}
+function renderBudget(budget){
+ const parent=content('presupuestos')
+ parent.replaceChildren()
+ if(!budget){
+  el(parent,'p','Sin presupuesto registrado.')
+  return
+ }
+ if(typeof budget.enabled==='boolean')el(parent,'p',budget.enabled?'Presupuesto habilitado.':'Presupuesto deshabilitado.','note')
+ const grid=el(parent,'div',null,'grid')
+ for(const [label,value] of [['Normal',budget.normal],['Con excedente',budget.surplus]]){
+  const card=el(grid,'article')
+  el(card,'small',label)
+  el(card,'span',fmt(value),'metric')
+ }
+ if(budget.rule)el(parent,'p',budget.rule)
+}
+function renderResult(data){
+ const parent=byId('detalle-simulacion')
+ parent.replaceChildren()
+ result.textContent=data.blocked?'Simulación bloqueada. Revisa los motivos.':'Simulación completada. Pendiente de aprobación humana.'
+ result.classList.toggle('warn',data.blocked)
+ if(data.team?.length)table(parent,'Equipo de la simulación',[
+  field('Rol','role'),['Modelo',row=>modelLabel(row.model)],field('Esfuerzo','effort')
+ ],data.team)
+ const facts=[['Objetivo',data.goal],['Confianza',data.confidence],['Riesgo',data.risk],
+  ['Contexto',data.context],['Verificación',data.verification],['Escalado',data.escalate]]
+ const grid=el(parent,'div',null,'grid')
+ for(const [label,value] of facts){
+  if(!value)continue
+  const card=el(grid,'article')
+  el(card,'h3',label)
+  if(Array.isArray(value))list(card,value)
+  else el(card,'p',value)
+ }
+ if(data.reasons?.length){
+  el(parent,'h3','Motivos')
+  list(parent,data.reasons)
+ }
+ if(data.alternatives?.length){
+  el(parent,'h3','Alternativas')
+  list(parent,data.alternatives.map(configuration))
+ }
+}
+function clearResult(){
+ result.textContent=''
+ result.className=''
+ byId('detalle-simulacion').replaceChildren()
+}
+function renderSimulator({projects,assignments,dimensions}){
+ const parent=content('simulador')
+ const previous=Object.fromEntries([...parent.querySelectorAll('select')].map(select=>[select.name,select.value]))
+ parent.replaceChildren()
+ clearResult()
+ if(!projects.length||!assignments.length){
+  el(parent,'p','La simulación necesita un proyecto registrado y una asignación candidata.')
+  return
+ }
+ const form=el(parent,'form')
+ const inputs=el(form,'fieldset')
+ el(inputs,'legend','Datos de la tarea')
+ const fields=el(inputs,'div',null,'grid')
+ const project=selectField(fields,'Proyecto','project',choices(projects.map(entry=>entry.name)),'Seleccionar proyecto',true)
+ selectField(fields,'Tarea','task',taskChoices(assignments),'Seleccionar tarea',true)
+ const provider=selectField(fields,'Proveedor (opcional)','provider',[],'Cualquier proveedor disponible')
+ const scenario=el(form,'fieldset')
+ el(scenario,'legend','Condiciones de la simulación')
+ const grid=el(scenario,'div',null,'grid')
+ for(const [key,dimension] of Object.entries(dimensions)){
+  selectField(grid,dimension.label,key,choices(dimension.values),'Seleccionar',true).value=dimension.values[0]
+ }
+ function updateProviders(wanted){
+  const projectData=projects.find(entry=>entry.name===project.value)
+  provider.replaceChildren()
+  el(provider,'option','Cualquier proveedor disponible').value=''
+  for(const name of projectData?.providers||[])el(provider,'option',name).value=name
+  if([...provider.options].some(option=>option.value===wanted))provider.value=wanted
+  provider.disabled=!projectData?.providers.length
+ }
+ for(const select of form.querySelectorAll('select')){
+  if([...select.options].some(option=>option.value===previous[select.name]))select.value=previous[select.name]
+ }
+ updateProviders(previous.provider)
+ project.addEventListener('change',()=>updateProviders(provider.value))
+ form.addEventListener('change',clearResult)
+ const simulate=el(form,'button','Simular equipo')
+ simulate.type='submit'
+ form.addEventListener('submit',async event=>{
+  event.preventDefault()
+  const payload=Object.fromEntries(new FormData(form))
+  payload.provider=provider.value
+  simulate.disabled=true
+  refresh.disabled=true
+  inputs.disabled=true
+  scenario.disabled=true
+  clearResult()
+  result.textContent='Calculando la simulación local…'
+  try{
+   const response=await fetch('/models/simulate',{
+    method:'POST',headers:{'Content-Type':'application/json','X-AgentForge':'simulate'},
+    body:JSON.stringify(payload)
+   })
+   if(!response.ok){
+    const message=response.status===400?await response.text():''
+    throw new Error(message||'No se pudo completar la simulación. Inténtalo de nuevo.')
+   }
+   renderResult(await response.json())
+  }catch(error){
+   clearResult()
+   result.textContent=error instanceof TypeError?'No se pudo conectar con AgentForge. Inténtalo de nuevo.':error.message
+   result.classList.add('warn')
+  }finally{
+   inputs.disabled=false
+   scenario.disabled=false
+   simulate.disabled=false
+   refresh.disabled=false
+  }
+ })
+}
+function renderWatch(w){
+ if(!w)return
+ const panel=content('experimentos')
+ el(panel,'h3','Control local')
+ el(panel,'p',w.gate,'note')
+ el(panel,'p',w.paused?'Vigilancia en pausa.':w.scheduler?'Vigilancia diaria sujeta a la carga del equipo.':'Vista previa sin programación propia.')
+ const button=el(panel,'button',w.paused?'Reanudar vigilancia':'Pausar vigilancia y experimentos')
+ button.onclick=async()=>{
+  button.disabled=true
+  try{
+   const r=await fetch('/models/pause',{method:'POST',headers:{'Content-Type':'application/json','X-AgentForge':'pause'},body:JSON.stringify({paused:!w.paused})})
+   if(!r.ok)throw new Error()
+   await load()
+  }catch{button.disabled=false;el(panel,'p','No se pudo cambiar la pausa.','warn')}
+ }
+ const catalog=content('catalogo')
+ el(catalog,'h3','Vigilancia de fuentes oficiales')
+ el(catalog,'p','Una mención pública no garantiza acceso. Una ausencia requiere verificación.')
+ for(const feed of w.feeds){
+  const card=el(catalog,'article')
+  el(card,'h3',feed.provider+' · '+feed.day)
+  el(card,'p',feed.state+' · Cliente '+feed.tool)
+  el(card,'p',feed.ids.join(', ')||'Sin identificadores')
+  if(feed.added.length)el(card,'p','Novedades · '+feed.added.join(', '))
+  if(feed.missing.length)el(card,'p','Ausencias · '+feed.missing.join(', '))
+  if(feed.added.length||feed.missing.length)el(card,'p','Proyectos que revisar · '+feed.projects.join(', '))
+ }
+ el(panel,'h3','Proyectos con verificaciones fallidas')
+ el(panel,'p','Recuentos de siete días en la fecha indicada. Investigar antes de atribuir causas.')
+ list(panel,w.cases.map(x=>x.day+' · '+x.project+' · '+x.failures))
+ if(w.recipes?.length){
+  el(panel,'h3','Biblioteca de casos por preparar')
+  table(panel,'Propuestas a partir de verificaciones locales',[
+   field('Proyecto','project'),field('Familia','family'),field('Último corte','day'),
+   field('Fallos','failures'),field('Prueba propuesta','check')
+  ],w.recipes)
+ }
+ const history=content('historico')
+ el(history,'h3','Informes semanales')
+ for(const report of w.reports){
+  const card=el(history,'article')
+  el(card,'h3','Siete días hasta '+report.day)
+  el(card,'p',report.trials+' ensayos conciliados · '+report.new+' novedades · '+report.unavailable+' lecturas no disponibles · '+(report.failures??'Sin datos')+' verificaciones fallidas')
+  list(card,report.checks.map(x=>x.id+' · '+x.checks+' controles · '+x.status))
+ }
+}
+function render(data){
+ modelNames=new Map(data.catalog.map(row=>[row.id,[row.name,row.provider].filter(Boolean).join(' · ')]))
+ renderOverview(data)
+ renderCatalog(data)
+ renderAssignments(data)
+ rows('decisiones','Decisiones normativas',[
+  field('Identificador','id'),field('Decisión','title'),field('Regla','rule')
+ ],data.decisions,'Sin decisiones registradas.')
+ rows('experimentos','Registro de experimentos',[
+  field('Identificador','id'),field('Tarea','task'),field('Criterio','criterion'),field('Estado','status')
+ ],data.experiments,'Sin experimentos registrados.')
+ rows('comparativas','Evidencia comparativa por proyecto',[
+  field('Proyecto','project'),field('Pares en 30 días','pairs'),field('Intentos clasificados','classified')
+ ],data.comparisons,'Sin evidencia comparativa registrada.')
+ renderRecommendations(data.assignments)
+ renderBudget(data.budget)
+ rows('historico','Histórico del Centro de modelos',[
+  field('Fecha','date'),field('Versión','version'),field('Evento','event')
+ ],data.history,'Sin eventos registrados.')
+ renderWatch(data.watch)
+ renderSimulator(data)
+}
+async function load(){
+ const previousSubmit=content('simulador').querySelector('button[type="submit"]')
+ if(previousSubmit)previousSubmit.disabled=true
+ refresh.disabled=true
+ status.className=''
+ status.textContent='Cargando datos locales…'
+ try{
+  const response=await fetch('/models/data',{cache:'no-store'})
+  if(!response.ok)throw new Error()
+  render(await response.json())
+  status.textContent='Datos locales actualizados.'
+ }catch{
+  status.textContent='No se pudieron cargar los datos locales. Pulsa Actualizar para reintentar.'
+  status.classList.add('warn')
+ }finally{
+  if(previousSubmit)previousSubmit.disabled=false
+  refresh.disabled=false
+ }
+}
+refresh.addEventListener('click',load)
+load()
+</script>
+</body>
+</html>

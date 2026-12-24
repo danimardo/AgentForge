@@ -1,5 +1,7 @@
 # Modelos y esfuerzo
 
+22 de diciembre de 2026 · [Matriz de selección candidata](politicas/MATRIZ.md) y [simulador local](politicas/README.md). El 23 de diciembre se aprobó la matriz para experimentación y se verificó la simulación de reversión. Sin despliegues ni gasto experimental.
+
 En [Rendimiento](http://127.0.0.1:18743/) elige el proyecto y un periodo. **Modelos y esfuerzo** muestra qué intentos tienen clasificación, las devoluciones o rechazos conocidos y los pares comparables. Si hay pares aparece un selector de prioridad. Cada proyecto conserva su elección mientras la página esté abierta. Las opciones no cambian modelos ni ejecutan agentes.
 
 ## Instrucción para el coordinador

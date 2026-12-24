@@ -16,6 +16,16 @@ if __name__ == "__main__":
         except (ValueError,OSError,sqlite3.Error,subprocess.SubprocessError) as error:
             sys.exit(f"AgentForge · {error}")
         sys.exit(0)
+    if sys.argv[1:]==["model-center"]:
+        from audit.observer import preview
+        sys.exit(preview(companion=True))
+    if sys.argv[1:2] == ["monitor-models"]:
+        from audit.watch import collect, folder
+        sys.exit(collect(folder()))
+    if sys.argv[1:2] == ["recommend"]:
+        sys.argv.pop(1)
+        from audit.policy import main
+        sys.exit(main())
     if sys.argv[1:2] == ["rust"]:
         from audit.cargo_budget import main
         sys.exit(main())

@@ -379,3 +379,43 @@ test('Contexto documental conserva alias y tamaño sin ruta ni contenido',async 
  expect(JSON.stringify(rows).includes('privado')).toBe(false)
  expect(JSON.stringify(rows).includes('secreto')).toBe(false)
 })
+
+test('Una lectura fallida conserva la combinada, admite vista local y acepta reducciones reales',async ($,on)=>{
+ let result={exitCode:1,stdout:'',stderr:''}
+ const store=new Map()
+ const {clock}=setup(on,store,true,undefined,[],()=>({value:result}),true)
+ await $.session.start(start)
+ await clock.advance(201)
+ const ui=await $.ui.mount(pane)
+ expect(await ui.find({type:'Text',text:/sin lectura válida/})).toBeDefined()
+ const good=total=>({exitCode:0,stderr:'',stdout:JSON.stringify({specs:[
+   {name:'001-prueba',source:'Worktree test',done:3,total,phases:[]}
+ ]})})
+ result=good(5)
+ await ui.press({key:'update'})
+ expect(await ui.find({type:'Text',text:/3\/5/})).toBeDefined()
+ result={...good(4),isStdoutTruncated:true}
+ await ui.press({key:'update'})
+ expect(await ui.find({type:'Text',text:/datos desactualizados/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/3\/5/})).toBeDefined()
+ await ui.press({key:'task-scope'})
+ expect(await ui.find({type:'Text',text:/1\/2/})).toBeDefined()
+ result={exitCode:0,stdout:'{"specs":[]}',stderr:''}
+ await ui.press({key:'task-scope'})
+ expect(await ui.find({type:'Text',text:/3\/5/})).toBeDefined()
+ result=good(4)
+ await ui.press({key:'update'})
+ expect(await ui.find({type:'Text',text:/3\/4/})).toBeDefined()
+ expect(store.get('combined:v1:project:/demo').total).toBe(4)
+ await ui.unmount()
+})
+test('Recupera los totales guardados por proyecto cuando falla la primera lectura',async ($,on)=>{
+ const store=new Map([['combined:v1:project:/demo',{total:2232,done:1968,at:1700000000000}]])
+ const {clock}=setup(on,store,true,undefined,[],()=>({value:{exitCode:1,stderr:'',stdout:''}}),true)
+ await $.session.start(start)
+ await clock.advance(201)
+ const ui=await $.ui.mount(pane)
+ expect(await ui.find({type:'Text',text:/1968\/2232/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/Última lectura/})).toBeDefined()
+ await ui.unmount()
+})

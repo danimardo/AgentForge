@@ -1,5 +1,7 @@
 # Estado y decisiones de AgentForge
 
+24 de diciembre de 2026 · Panel 2.5.1. Último recuento combinado válido por proyecto ante fallos de lectura. La vista local se elige manualmente en proyectos compatibles. Ver [manual](../MANUAL.md).
+
 23 de diciembre de 2026 · [Centro de modelos y vigilancia local](politicas/README.md). Inventario diario, pausa y resumen semanal. Los controles de cuota y pilotos se prueban en aislamiento. Las llamadas experimentales a modelos siguen bloqueadas.
 
 22 de diciembre de 2026 · [Matriz de selección candidata](politicas/MATRIZ.md) y [simulador local](politicas/README.md). El 23 de diciembre se aprobó la matriz para experimentación y se verificó la simulación de reversión. Sin despliegues ni gasto experimental.

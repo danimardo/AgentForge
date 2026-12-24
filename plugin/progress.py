@@ -125,6 +125,8 @@ if __name__=='__main__':
     root=Path(request['root'])
     local='local' in request
     data={} if local else scan(root)
+    if not local and not data:
+        data={'unsupported':True}
     if local or 'specs' in data:
         try:
             from daily import measure

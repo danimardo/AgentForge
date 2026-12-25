@@ -30,7 +30,7 @@ def measure(root,specs,now=None):
     root=root.resolve()
     now=time.time() if now is None else now
     midnight=dt.datetime.fromtimestamp(now).replace(hour=0,minute=0,second=0,microsecond=0).timestamp()
-    project=digest('local:'+os.path.normcase(str(root)))
+    project=digest('main:'+os.path.normcase(str(root)))
     folder=Path(os.environ.get('LOCALAPPDATA',Path.home()/'.local/share'))/'AgentForge'
     folder.mkdir(parents=True,exist_ok=True)
     db=sqlite3.connect(folder/'daily.sqlite',timeout=3)

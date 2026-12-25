@@ -68,6 +68,20 @@ class Progress(unittest.TestCase):
         self.write(self.root,'001-demo','- [ ] T001\n- [ ] T002')
         self.assertEqual(progress.report(self.root)['copies'],{})
 
+    def test_behind_folder_uses_downloaded_ref(self):
+        self.repo('- [ ] T001\n- [ ] T002\n- [ ] T003')
+        a=self.tree('a')
+        self.write(a,'001-demo','- [x] T001\n- [x] T002\n- [ ] T003')
+        self.git(a,'commit','-am','avance')
+        ref=progress.git(a,'rev-parse','HEAD').decode().strip()
+        self.write(a,'001-demo','- [x] T001\n- [x] T002\n- [x] T003')
+        self.assertEqual(progress.read_ref(self.root,ref),{'001-demo':{'T001':True,'T002':True,'T003':False}})
+        self.assertEqual(progress.report(self.root)['copies'],{'001-demo':3})
+        self.assertEqual(progress.report(self.root,ref)['copies'],{'001-demo':1})
+        self.assertEqual(progress.report(self.root,ref,['001-demo'])['copies'],{'001-demo':1})
+        with self.assertRaises(ValueError):
+            progress.report(self.root,'--output=x')
+
     def test_without_git_copies_are_unknown_but_daily_works(self):
         self.write(self.root,'001-demo','- [x] T001')
         with patch.object(progress,'git',side_effect=subprocess.CalledProcessError(128,'git')):

@@ -434,3 +434,37 @@ test('Desde un worktree se cuentan las tareas de la carpeta principal',async ($,
  expect(await ui.find({type:'Text',text:/Cifras de la carpeta principal/})).toBeDefined()
  await ui.unmount()
 })
+test('Si la carpeta principal solo va por detrás se cuenta su rama remota sin alternar cifras',async ($,on)=>{
+ const sha='a'.repeat(40)
+ let counts='0\t1196', broken=false, changed='', sent=null
+ const {clock}=setup(on,undefined,true,undefined,[],($,e)=>{
+  const args=e.argv.join(' '), out=stdout=>({value:{exitCode:0,stderr:'',stdout}})
+  if(e.argv[0]!=='git'){if(args.includes('progress.py'))sent=JSON.parse(e.init.stdin);return out('{"daily":null,"copies":{}}')}
+  if(args.includes('--git-common-dir'))return out('main\n/demo/.git\n/demo/.git\n')
+  if(args.includes('@{upstream}')){if(broken)throw Error('timeout');return out(sha+'\norigin/main\n')}
+  if(args.includes('rev-list'))return out(counts+'\n')
+  if(args.includes('status'))return out(changed)
+  if(args.includes('ls-tree'))return out('specs/001-prueba/tasks.md\0specs/002-remota/tasks.md\0specs/002-remota/spec.md\0')
+  return out(args.includes('002-remota')?boxes(5,6):boxes(4,5))
+ },{read:()=>boxes(2,5),empty:['002-remota','003-nueva']})
+ await $.session.start(start)
+ await clock.advance(201)
+ const ui=await $.ui.mount(pane)
+ expect(await ui.find({type:'Text',text:/9\/11/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/Según origin\/main/})).toBeDefined()
+ expect(sent.ref).toBe(sha)
+ broken=true
+ await ui.press({key:'update'})
+ expect(await ui.find({type:'Text',text:/9\/11/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/datos anteriores/})).toBeDefined()
+ broken=false
+ changed=' M specs/001-prueba/tasks.md\0'
+ await ui.press({key:'update'})
+ expect(await ui.find({type:'Text',text:/7\/11/})).toBeDefined()
+ expect(sent.local.join()).toBe('001-prueba')
+ counts='3\t1196'
+ await ui.press({key:'update'})
+ expect(await ui.find({type:'Text',text:/2\/5/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/Según origin/})).toBeUndefined()
+ await ui.unmount()
+})

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Panel 2.6.0</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
+  <strong>Panel 2.6.1</strong>　·　Python 3.11+　·　Claude Code　·　Memoria local　·　Windows
 </p>
 
 <p align="center">
@@ -47,7 +47,7 @@ flowchart LR
 
 El [avance de hoy](MANUAL.md#tareas-hechas-hoy) comparte línea con el total y los pendientes. El tramo cian muestra las nuevas marcas. El signo ≈ señala una estimación.
 
-El recuento lee `specs/<especificación>/tasks.md` [con las mismas reglas en todos los proyectos Spec Kit](MANUAL.md#cómo-se-cuentan-las-tareas). Las tareas marcadas en worktrees que no han llegado a la carpeta principal se muestran aparte.
+El recuento lee `specs/<especificación>/tasks.md` [con las mismas reglas en todos los proyectos Spec Kit](MANUAL.md#cómo-se-cuentan-las-tareas). Las tareas marcadas en worktrees que no se han integrado se muestran aparte.
 
 La cabecera distribuye los accesos en varias filas. La pestaña activa se distingue por su marca y subrayado. En **Ajustes** puedes guardar tu diseño o cambiar a alto contraste y monocromo.
 
@@ -182,7 +182,7 @@ En la carpeta de la aplicación ejecuta `claude`. Si ya tienes sesiones abiertas
 | Análisis de espera, ejecución y compilación por fase | Disponible |
 | Inventario de prompts y biblioteca común con huellas y líneas | Disponible |
 | Demostración sintética y pruebas automatizadas | Disponibles |
-| Panel de Claude Code 2.6.0 | Disponible para pruebas locales |
+| Panel de Claude Code 2.6.1 | Disponible para pruebas locales |
 | Telemetría centralizada y OpenObserve | En diseño |
 | Generador de paquetes, migraciones y optimizador de delegación | Planificados |
 | Manuales de aplicaciones y vídeo incremental | Módulo opcional planificado |

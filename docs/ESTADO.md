@@ -1,6 +1,6 @@
 # Estado y decisiones de AgentForge
 
-25 de diciembre de 2026 · Panel 2.6.0. [Progreso común](../specs/026-progreso/spec.md) para todos los proyectos Spec Kit, sin depender de `progreso.ps1`. La cifra sale de la carpeta principal y las copias se muestran aparte. Sustituye la vista combinada, que podía quedar bloqueada sin lectura válida. Contrastado en lectura con Scriba. Pendiente comprobarlo en una sesión real y en LexVox.
+25 de diciembre de 2026 · Panel 2.6.1. [Progreso común](../specs/026-progreso/spec.md) para todos los proyectos Spec Kit, sin depender de `progreso.ps1`. La cifra sale de la carpeta principal, o de su rama remota si solo va por detrás, y las copias se muestran aparte. La versión 2.6.0 contaba de menos en LexVox. Sustituye la vista combinada, que podía quedar bloqueada sin lectura válida. Contrastado en lectura con Scriba y LexVox. Pendiente confirmar la 2.6.1 en una sesión real.
 
 24 de diciembre de 2026 · Panel 2.5.1. Último recuento combinado válido por proyecto ante fallos de lectura. La vista local se elige manualmente en proyectos compatibles. Ver [manual](../MANUAL.md).
 

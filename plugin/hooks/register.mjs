@@ -26,15 +26,15 @@ async function inspectProject($,action='inspect'){
 let root = '', projectKey = '', enabled = false, auto = false
 let branch = '', specs = [], warning = '', page = 0, tab = 'home', generation = 0
 let timer, loading = false
-let today=null, copies=null, hasGit=false, mainRoot='', stamp='', scanStatus='', lastSnapshot='', checkedAt=0
+let today=null, copies=null, remote=null, remoteCache=null, hasGit=false, mainRoot='', stamp='', scanStatus='', lastSnapshot='', checkedAt=0
 const readingTime=ms=>{
   const d=new Date(ms), two=n=>String(n).padStart(2,'0')
   return two(d.getDate())+'/'+two(d.getMonth()+1)+' '+d.toTimeString().slice(0,8)
 }
 // Copias de trabajo y avance de hoy. Si falla, el recuento principal sigue siendo válido.
-async function fetchExtras($,main) {
+async function fetchExtras($,main,remote) {
   const result=await $.process.run(['python','-I','-S','progress.py'],{
-    cwd:$.plugin.root,stdin:JSON.stringify({main}),timeoutMs:15000})
+    cwd:$.plugin.root,stdin:JSON.stringify({main,ref:remote?.sha,local:remote?[...remote.changed]:[]}),timeoutMs:15000})
   if(result.exitCode||result.isStdoutTruncated)throw Error('progress')
   const data=JSON.parse(result.stdout)
   const valid=data.copies&&Object.values(data.copies).every(n=>Number.isSafeInteger(n)&&n>0)
@@ -97,6 +97,43 @@ async function locate($, cwd) {
   return fallback
 }
 
+// Donde se integra en el servidor, la carpeta principal puede llevar semanas sin actualizarse.
+// Si solo va por detrás de su rama remota ya descargada, se cuenta lo que tendría al ponerse al día.
+async function readRemote($,base) {
+  const git=(...args)=>$.process.run(['git','--no-optional-locks','--no-lazy-fetch','-C',base,...args],{timeoutMs:8000})
+  const must=async(...args)=>{
+    const r=await git(...args)
+    if(r.exitCode||r.isStdoutTruncated)throw Error('git')
+    return r.stdout
+  }
+  const up=await git('rev-parse','@{upstream}','--abbrev-ref','@{upstream}')
+  const [sha,name]=up.stdout.trim().split(/\r?\n/)
+  if(up.exitCode||!name||!/^[0-9a-f]{40,64}$/.test(sha))return null
+  const [ahead,behind]=(await must('rev-list','--left-right','--count','HEAD...'+sha)).trim().split(/\s+/).map(Number)
+  if(ahead!==0||!(behind>0))return null
+  // Lo que se edita en la carpeta y aún no tiene commit se sigue leyendo de ella.
+  const changed=new Set()
+  for(const part of (await must('status','--porcelain','-z','--untracked-files=all','--','specs')).split('\0')){
+    const m=part.match(/^(?:.. )?specs\/([^/]+)\/tasks\.md$/)
+    if(m)changed.add(m[1])
+  }
+  if(remoteCache?.sha!==sha){
+    const files=(await must('ls-tree','-r','-z','--name-only',sha,'specs/')).split('\0')
+      .map(f=>f.match(/^specs\/([^/.][^/]*)\/tasks\.md$/)?.[1]).filter(Boolean).slice(0,200)
+    const list=[]
+    for(let i=0;i<files.length;i+=5)list.push(...await Promise.all(files.slice(i,i+5).map(async folder=>{
+      const body=await must('show',sha+':specs/'+folder+'/tasks.md')
+      return {folder,name:clean(folder),modified:0,...count(body),phases:phases(body)}
+    })))
+    remoteCache={sha,list}
+  }
+  return {sha,name:clean(name),behind,changed,list:remoteCache.list}
+}
+function mergeRemote(local,remote) {
+  const kept=new Set([...remote.changed].map(clean)), names=new Set(remote.list.map(s=>s.name))
+  return [...remote.list.filter(s=>!kept.has(s.name)),
+    ...local.filter(s=>kept.has(s.name)||s.empty&&!names.has(s.name))].sort((a,b)=>a.name.localeCompare(b.name))
+}
 async function refresh($) {
   const token=++generation, current=()=>token===generation&&enabled
   loading=true
@@ -117,10 +154,21 @@ async function refresh($) {
       } catch {}
       if (!nextBranch) nextBranch='Rama sin confirmar'
     }
-    const {list,notice}=await readSpecs($,base,base===mainRoot?specs:[],current)
+    let {list,notice}=await readSpecs($,base,base===mainRoot?specs:[],current)
+    if (!current()) return
+    let ahead=null
+    if (git) {
+      try { ahead=await readRemote($,base) } catch {
+        // No alternar entre dos cifras distintas por un fallo pasajero.
+        if (remote&&base===mainRoot) throw Error('remote')
+        notice=notice||'Rama remota sin confirmar'
+      }
+      if (ahead) list=mergeRemote(list,ahead)
+    }
     const at=await $.clock.now()
     if (!current()) return
     if (base!==mainRoot) { today=null; copies=null }
+    remote=ahead
     mainRoot=base
     hasGit=git
     branch=nextBranch
@@ -133,7 +181,7 @@ async function refresh($) {
     warning=notice || (list.some(i=>i.error) ? 'Recuento parcial · ver Tareas' : '')
     redraw($)
     let extra={daily:null,copies:null}
-    if (list.length) try { extra=await fetchExtras($,base) } catch {}
+    if (list.length) try { extra=await fetchExtras($,base,ahead) } catch {}
     if (!current()) return
     today=extra.daily
     copies=extra.copies
@@ -605,6 +653,7 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     out.push(bar(ratio(t.done,t.total),'progress','','',26,ratio(today?.done||0,t.total)))
     const waiting=[...copies?.values()||[]].reduce((n,v)=>n+v,0)
     if(waiting)out.push(line('+'+waiting+' en copias',accent))
+    if(remote)out.push(line('Según '+remote.name,{dimColor:true}))
   }
   if (tab==='home') {
     for(const k of homeOrder){
@@ -653,8 +702,9 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
     globalProgress()
     out.push(button('update','Actualizar · '+(stamp||'tareas'),()=>refresh($),accent))
     if(stamp)out.push(line(scanStatus,{dimColor:true}))
+    if(remote)note('La carpeta principal va '+remote.behind+' commits por detrás de '+remote.name+'. Se cuenta la última descarga de esa rama.')
     if(mainRoot&&mainRoot!==root)out.push(line('Cifras de la carpeta principal',{dimColor:true}))
-    if(copies?.size)note('En copias: tareas marcadas en otros worktrees que no han llegado a la carpeta principal.')
+    if(copies?.size)note('En copias: tareas marcadas en otros worktrees que todavía no se han integrado.')
     else if(hasGit&&!copies&&!loading&&specs.length)out.push(line('Copias · sin confirmar',{dimColor:true}))
     for(const [name,n] of copies||[])if(!specs.some(s=>s.name===name))out.push(line(name+' · +'+n+' solo en copias',accent))
     if(today){
@@ -992,7 +1042,7 @@ const colors={home:'suggestion',agents:'success',specs:'cyan',tests:'claude',liv
   }
   const tips={
     home:'Verde indica marcas previas y cian las de hoy. ≈ indica estimación y — falta de datos. Consulta la base en Tareas. Las marcas no acreditan verificaciones.',
-    specs:'La barra cuenta las casillas de specs/*/tasks.md en la carpeta principal. Pulsa una carpeta para consultar sus fases.',
+    specs:'La barra cuenta las casillas de specs/*/tasks.md en la carpeta principal, o en su rama remota si solo le falta actualizarse. Pulsa una carpeta para consultar sus fases.',
     agents:'El rol puede deducirse de la descripción. Un esfuerzo sin confirmar indica que falta una señal del proveedor.',
     usage:'Contexto mide la ventana actual. Reutilización divide lecturas de caché entre entrada nueva, lectura y escritura. Ninguna barra mide ahorro económico.',
     live:'Se conservan hasta 60 herramientas finalizadas desde la carga. Los tiempos pueden solaparse.',
@@ -1018,7 +1068,7 @@ export function register(on) {
   on('session.start',async ($,e,next)=>{
     if (e.isInteractive && e.surface==='terminal') {
       await stopMonitor($); timer?.cancel(); timer=undefined; generation++; loading=false
-      scanStatus='';mainRoot='';copies=null;hasGit=false
+      scanStatus='';mainRoot='';copies=null;remote=null;remoteCache=null;hasGit=false
       today=null;stamp='';lastSnapshot='';checkedAt=0
       projectInfo=null; root=''; projectKey=''; enabled=false; live.clear(); specs=[]; checks=[]
       branch=''; warning=''; tab='home'; page=0
@@ -1032,7 +1082,7 @@ export function register(on) {
           if(auto||pref===true||await $.fs.exists(root+'/.git'))await inspectProject($)
           enabled=projectInfo?.state!=='excluded'&&(auto || pref===true || projectInfo?.state==='active')
           if (enabled) {
-            await $.ui.open({id,title:'AgentForge 2.6.0',columns:46,closeOnEscape:true})
+            await $.ui.open({id,title:'AgentForge 2.6.1',columns:46,closeOnEscape:true})
             prefs=await $.store.get('view:'+projectKey)||{}
             if (prefs.remember && titles[prefs.open]) tab=prefs.open
             if(tab==='resources') await resources($)
@@ -1088,7 +1138,7 @@ export function register(on) {
     if (arg==='config'||arg==='quotas'||arg==='stats') tab=arg
     else if (!arg) tab='home'
     try { await refresh($) } catch { warning='Lectura incompleta' }
-    const placed=await $.ui.open({id,title:'AgentForge 2.6.0',columns:46,focus:true,closeOnEscape:true})
+    const placed=await $.ui.open({id,title:'AgentForge 2.6.1',columns:46,focus:true,closeOnEscape:true})
     visible=!!placed?.isPlaced
     if(visible&&tab==='quotas') fetchQuota($,'cache')
     return placed?.isPlaced?{}:{text:totals().label}

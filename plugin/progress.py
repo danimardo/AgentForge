@@ -84,12 +84,21 @@ def blobs(root,paths):
         pos+=size+1
 
 
+def read_ref(root,ref):
+    """Read the same files from an already downloaded commit."""
+    prefix=git(root,'rev-parse','--show-prefix').decode().strip()
+    files=git(root,'ls-tree','-r','-z','--name-only',ref,'specs/').decode().split('\0')
+    names={f'{ref}:{prefix}{file}':match[1] for file in files
+           if (match:=re.fullmatch(r'specs/([^/.][^/]*)/tasks\.md',file))}
+    return {names[path]:tasks(body) for path,body in blobs(root,names)}
+
+
 def marked(items):
     return {key for key,done in items.items() if done}
 
 
-def copies(main,current):
-    """Count tasks marked in other worktrees that have not reached main."""
+def copies(main,current,ref='HEAD'):
+    """Count tasks marked in other worktrees that are not integrated yet."""
     where=git(main,'rev-parse','--path-format=absolute','--show-toplevel','--show-prefix').decode().splitlines()
     top=Path(where[0]).resolve()
     prefix=where[1] if len(where)>1 else ''
@@ -109,7 +118,7 @@ def copies(main,current):
         if not ahead:
             continue
         try:
-            base=git(main,'merge-base','HEAD',fields['HEAD']).decode().strip()
+            base=git(main,'merge-base',ref,fields['HEAD']).decode().strip()
         except subprocess.CalledProcessError:
             base=''  # Unrelated histories have no earlier state to discount.
         if base:
@@ -122,12 +131,16 @@ def copies(main,current):
     return {name:len(extra) for name,extra in sorted(found.items()) if extra}
 
 
-def report(main):
+def report(main,ref=None,local=()):
     data=dict(copies=None,daily=None)
     main=Path(main).resolve()
     current=read_specs(main,main)
+    if ref:
+        if not re.fullmatch(r'[0-9a-f]{40,64}',ref):
+            raise ValueError('Referencia no válida')
+        current=read_ref(main,ref)|{name:current[name] for name in local if name in current}
     try:
-        data['copies']=copies(main,current)
+        data['copies']=copies(main,current,ref or 'HEAD')
     except (OSError,ValueError,IndexError,KeyError,subprocess.SubprocessError):
         pass
     try:
@@ -142,5 +155,5 @@ if __name__=='__main__':
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     request=json.loads(sys.stdin.buffer.read())
     # Sessions still running panel 2.5 send 'root'. They fall back to their own count.
-    data=report(request['main']) if 'main' in request else {'unsupported':True}
+    data=report(request['main'],request.get('ref'),request.get('local') or ()) if 'main' in request else {'unsupported':True}
     print(json.dumps(data,separators=(',',':')))

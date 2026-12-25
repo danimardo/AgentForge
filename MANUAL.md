@@ -1,6 +1,6 @@
 # Manual de uso de AgentForge
 
-**Panel 2.6.0 · Piloto de trazabilidad · 25 de diciembre de 2026**
+**Panel 2.6.1 · Piloto de trazabilidad · 25 de diciembre de 2026**
 
 Carpeta de Daniel en Windows: `F:\Apps\AgentForge`
 
@@ -136,7 +136,7 @@ En **cada pestaña de Claude Code** que quieras actualizar, espera a que termine
 
 ## Empieza aquí · RealTime-Translate
 
-**AgentForge 2.6.0 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
+**AgentForge 2.6.1 está instalado en Claude Code para el usuario danimardo de este equipo.** No vuelvas a instalar nada en RealTime-Translate ni copies el repositorio. Abre una pestaña nueva de PowerShell en Windows Terminal.
 
 ```powershell
 Set-Location 'Z:\RealTime-Translate'
@@ -151,7 +151,7 @@ Si Claude Code pregunta por la confianza de la carpeta, comprueba la ruta y deci
 
 El lanzador local `F:\Apps\AgentForge\.local\Abrir-RealTime-Translate.cmd` abre esa misma sesión. Puedes seguir utilizando tus instrucciones habituales para desarrollar la aplicación. Si ya tienes Claude Code abierto, usa la recarga del apartado anterior.
 
-### Cómo utilizar el panel 2.6.0
+### Cómo utilizar el panel 2.6.1
 
 **Lectura rápida**. Busca la fase pendiente en amarillo y el porcentaje en negrita. La parte tenue de la barra representa las casillas pendientes. El color de acento identifica la pestaña seleccionada, los agentes que trabajan y la actividad actual. El coordinador lleva el color de Claude. El magenta destaca esfuerzos altos (`high`, `xhigh` o `max`).
 
@@ -165,7 +165,9 @@ El panel lee `specs/<especificación>/tasks.md` con las mismas reglas en todos l
 
 La cifra procede de la carpeta principal del repositorio, también si abres la sesión en un worktree. Si Git no responde, se cuenta la carpeta abierta.
 
-**+3 en copias** indica tres tareas marcadas en otros worktrees que no han llegado a la carpeta principal. No se suman al total. Una tarea marcada en varias copias cuenta una vez. No se incluyen las que ya estaban marcadas al crear la copia y se han reabierto en la principal. En **Tareas** abre una especificación para ver sus copias. Las ramas sin worktree no se consultan. **Copias · sin confirmar** indica que no se pudo consultar Git o Python. El total sigue siendo válido.
+Si la carpeta principal solo va por detrás de su rama remota, el panel cuenta los `tasks.md` de esa rama e indica **Según origin/main**. Es lo que tendría la carpeta al actualizarse. Ocurre en LexVox, donde los agentes integran en GitHub. Los `tasks.md` con cambios sin commit se leen de la carpeta. Se usa la última descarga de la rama, porque el panel no ejecuta `git fetch`. Si la carpeta tiene commits propios se cuenta la carpeta.
+
+**+3 en copias** indica tres tareas marcadas en otros worktrees que todavía no se han integrado. No se suman al total. Una tarea marcada en varias copias cuenta una vez. No se incluyen las que ya estaban marcadas al crear la copia y se han reabierto en la principal. En **Tareas** abre una especificación para ver sus copias. Las ramas sin worktree no se consultan. **Copias · sin confirmar** indica que no se pudo consultar Git o Python. El total sigue siendo válido.
 
 Las especificaciones sin `tasks.md` aparecen como **Sin tareas todavía** y no cambian el porcentaje. Si un archivo no se puede leer, se conserva su última cifra de la sesión con el aviso **Recuento parcial**.
 

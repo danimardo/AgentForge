@@ -15,6 +15,8 @@ El panel deja de depender de `progreso.ps1`. Lee `specs/<especificación>/tasks.
 5. Un fallo de Python o de Git no oculta el recuento. Las copias y el avance de hoy quedan sin confirmar.
 6. No ejecutar ni modificar scripts de los proyectos. No escribir en ellos.
 
+7. Si la carpeta principal no tiene commits propios y va por detrás de su rama remota ya descargada, contar esa rama e indicarlo. Leer de la carpeta los `tasks.md` con cambios sin commit. Ante un fallo pasajero conservar la cifra anterior. No ejecutar `git fetch` ni `git pull`. Añadido tras observar LexVox: 896 de 1542 en la carpeta y 1961 de 2118 en `origin/main`.
+
 ## Alternativas descartadas
 
 - Copia con más marcas: puede dar por hecha una tarea reabierta.
@@ -22,4 +24,4 @@ El panel deja de depender de `progreso.ps1`. Lee `specs/<especificación>/tasks.
 
 ## Riesgos y reversión
 
-Sin identificador T, cambiar el texto de una tarea la convierte en otra para el avance de hoy y las copias. Las ramas sin worktree no se consultan. Se retiran la línea de origin/main y la referencia diaria tomada de `history.jsonl`. Para revertir, recuperar la versión 2.5.2 con Git y recargar el plugin.
+Sin identificador T, cambiar el texto de una tarea la convierte en otra para el avance de hoy y las copias. Las ramas sin worktree no se consultan. La rama remota solo está tan al día como su última descarga. Se retiran la línea comparativa de origin/main y la referencia diaria tomada de `history.jsonl`. Para revertir, recuperar la versión 2.5.2 con Git y recargar el plugin.

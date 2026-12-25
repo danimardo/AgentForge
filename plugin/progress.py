@@ -1,14 +1,15 @@
-"""Read task metadata only. Never import or execute a project's progreso.ps1."""
+"""Read Spec Kit task metadata only. Never import or execute project scripts."""
+from collections import Counter
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
-import time
 
 LIMIT=2*1024*1024
-SPEC=re.compile(r'[0-9]{3}-[a-zA-Z0-9-]+')
-TASK=re.compile(r'^\s*-\s*\[([x ])\]\s*(T\d{2,4}[a-z]?\b.*)$',re.I)
+FENCE=re.compile(r'`{3,}|~{3,}')
+BOX=re.compile(r'[-*+]\s+\[([ xX])\](?:\s+(.*))?$')
+ID=re.compile(r'[*_`]*(T\d{2,4}[a-z]?)\b',re.I)
 
 
 def git(root,*args,stdin=None):
@@ -17,31 +18,51 @@ def git(root,*args,stdin=None):
                           check=True,timeout=8).stdout
 
 
-def plain(path,base):
-    return path.is_file() and path.resolve().is_relative_to(base) and path.stat().st_size<=LIMIT
-
-
-def summarize(text):
-    phases=[]
-    title=''
-    total=done=0
-    for line in text.splitlines():
-        heading=re.match(r'^##\s+(Fase\s+\d+.*)$',line,re.I)
-        if heading:
-            title=heading[1].strip()[:120]
-        m=TASK.match(line)
-        if not m:
+def tasks(text):
+    """Map each checkbox to its state. Same rules as count() in register.mjs."""
+    result={}
+    seen=Counter()
+    fence=''
+    for raw in re.split(r'\r?\n',text):
+        line=raw.strip()
+        if fence:
+            if len(line)>=len(fence) and set(line)=={fence[0]}:
+                fence=''
             continue
-        if not phases or phases[-1]['name']!=title:
-            phases.append(dict(name=title,total=0,done=0,items=[]))
-        phase=phases[-1]
-        checked=m[1]!=' '
-        phase['items'].append(dict(done=checked,text=m[2][:120]))
-        phase['total']+=1
-        phase['done']+=checked
-        total+=1
-        done+=checked
-    return dict(total=total,done=done,phases=phases)
+        opening=FENCE.match(line)
+        if opening:
+            fence=opening[0]
+            continue
+        box=BOX.match(line)
+        if not box:
+            continue
+        label=' '.join((box[2] or '').split())
+        known=ID.match(label)
+        if known:
+            key=known[1].upper()
+        else:
+            seen[label]+=1
+            key=f'{label}#{seen[label]}'
+        result[key]=box[1]!=' ' or result.get(key,False)
+    return result
+
+
+def read_specs(root,base):
+    """Read base/specs/*/tasks.md without following links out of root."""
+    folder=base/'specs'
+    if not folder.is_dir() or not folder.resolve().is_relative_to(root):
+        return {}
+    result={}
+    for spec in sorted(folder.iterdir()):
+        file=spec/'tasks.md'
+        if spec.name.startswith('.') or not file.is_file():
+            continue
+        if not file.resolve().is_relative_to(root):
+            continue
+        if file.stat().st_size>LIMIT:
+            raise ValueError('tasks.md supera el límite')
+        result[spec.name]=tasks(file.read_text('utf-8-sig'))
+    return result
 
 
 def blobs(root,paths):
@@ -63,80 +84,63 @@ def blobs(root,paths):
         pos+=size+1
 
 
-def scan(cwd):
-    common=Path(git(cwd,'rev-parse','--path-format=absolute','--git-common-dir').decode().strip())
-    if common.name!='.git':
-        return {}
-    root=common.parent.resolve()
-    script=root/'progreso.ps1'
-    if not plain(script,root):
-        return {}
-    source=script.read_text('utf-8-sig')
-    if not all(key in source for key in ('Get-TaskLines','bestDone','worktrees')):
-        return {}
-    names={f.name for f in (root/'specs').iterdir() if f.is_dir() and re.fullmatch(r'[\w.-]+',f.name)}
-    refs=set(git(root,'for-each-ref','--format=%(refname)','refs/heads','refs/remotes/origin').decode().splitlines())
-    for ref in refs:
-        n=ref.removeprefix('refs/heads/').removeprefix('refs/remotes/origin/')
-        if SPEC.fullmatch(n):
-            names.add(n)
-    if len(names)>200:
-        raise ValueError('Demasiadas especificaciones')
-    tree=root/'.claude/worktrees'
-    locations=[(root,'Raíz principal')]
-    if tree.is_dir() and tree.resolve().is_relative_to(root):
-        locations.extend((wt,'Worktree '+wt.name) for wt in sorted(tree.iterdir(),key=lambda x:x.name.lower())
-                         if wt.is_dir() and wt.resolve().is_relative_to(root))
-    result={}
-    def add(name,label,body,mtime=0):
-        s=summarize(body)
-        if name not in result or s['done']>result[name]['done']:
-            result[name]=dict(name=name,source=label,modified=mtime,**s)
-    requests={}
-    for name in sorted(names):
-        for folder,label in locations:
-            file=folder/'specs'/name/'tasks.md'
-            if plain(file,folder.resolve()):
-                add(name,label,file.read_text('utf-8-sig'),file.stat().st_mtime*1000)
-        for prefix in ['refs/heads/','refs/remotes/origin/']:
-            ref=prefix+name
-            if ref in refs:
-                requests[ref+':specs/'+name+'/tasks.md']=(name,'Rama '+('origin/' if 'remotes/' in prefix else '')+name)
-    for path,body in blobs(root,requests):
-        add(*requests[path],body)
-    main=None
-    ref='refs/remotes/origin/main'
-    if ref in refs:
+def marked(items):
+    return {key for key,done in items.items() if done}
+
+
+def copies(main,current):
+    """Count tasks marked in other worktrees that have not reached main."""
+    where=git(main,'rev-parse','--path-format=absolute','--show-toplevel','--show-prefix').decode().splitlines()
+    top=Path(where[0]).resolve()
+    prefix=where[1] if len(where)>1 else ''
+    found={}
+    for record in git(main,'worktree','list','--porcelain').decode().split('\n\n'):
+        fields=dict(line.partition(' ')[::2] for line in record.splitlines())
+        if 'worktree' not in fields or 'bare' in fields or not Path(fields['worktree']).is_dir():
+            continue
+        tree=Path(fields['worktree']).resolve()
+        if tree==top:
+            continue
+        ahead={}
+        for name,items in read_specs(tree,tree/prefix).items():
+            extra=marked(items)-marked(current.get(name,{}))
+            if extra:
+                ahead[name]=extra
+        if not ahead:
+            continue
         try:
-            files=git(root,'ls-tree','-r','--name-only',ref,'specs').decode().splitlines()
-            requested=[ref+':'+f for f in files if re.fullmatch(r'specs/[\w.-]+/tasks\.md',f)]
-            if 0<len(requested)<=200:
-                values=[summarize(body) for _,body in blobs(root,requested)]
-                if len(values)==len(requested):
-                    main={k:sum(v[k] for v in values) for k in ('done','total')}
-        except (ValueError,subprocess.SubprocessError):
-            pass
-    return dict(specs=[result[k] for k in sorted(result)],main=main,clock=time.strftime('%H:%M:%S'))
+            base=git(main,'merge-base','HEAD',fields['HEAD']).decode().strip()
+        except subprocess.CalledProcessError:
+            base=''  # Unrelated histories have no earlier state to discount.
+        if base:
+            # Already marked when the copy started: main reopened it, the copy is just older.
+            paths={f'{base}:{prefix}specs/{name}/tasks.md':name for name in ahead}
+            for path,body in blobs(main,paths):
+                ahead[paths[path]]-=marked(tasks(body))
+        for name,extra in ahead.items():
+            found.setdefault(name,set()).update(extra)
+    return {name:len(extra) for name,extra in sorted(found.items()) if extra}
+
+
+def report(main):
+    data=dict(copies=None,daily=None)
+    main=Path(main).resolve()
+    current=read_specs(main,main)
+    try:
+        data['copies']=copies(main,current)
+    except (OSError,ValueError,IndexError,KeyError,subprocess.SubprocessError):
+        pass
+    try:
+        from daily import measure
+        data['daily']=measure(main,current)
+    except Exception:
+        pass
+    return data
 
 
 if __name__=='__main__':
     sys.path.insert(0,str(Path(__file__).resolve().parent))
-    request=json.load(sys.stdin)
-    root=Path(request['root'])
-    local='local' in request
-    data={} if local else scan(root)
-    if not local and not data:
-        data={'unsupported':True}
-    if local or 'specs' in data:
-        try:
-            from daily import measure
-            if local:
-                specs=[dict(name=name,phases=[dict(items=[dict(text=k,done=v) for k,v in tasks])])
-                       for name,tasks in request['local']]
-            else:
-                root=Path(git(root,'rev-parse','--path-format=absolute','--git-common-dir').decode().strip()).parent
-                specs=data['specs']
-            data['daily']=measure(root,specs,not local)
-        except Exception:
-            data['daily']=None
+    request=json.loads(sys.stdin.buffer.read())
+    # Sessions still running panel 2.5 send 'root'. They fall back to their own count.
+    data=report(request['main']) if 'main' in request else {'unsupported':True}
     print(json.dumps(data,separators=(',',':')))

@@ -3,7 +3,7 @@ const pane = {plugin:'agentforge',component:'Pane',requestId:'agentforge',surfac
  viewport:{columns:165,rows:42,isFullscreen:true},props:{title:'AgentForge',isFocused:true,bodyColumns:42,
  placement:'inline',scroll:{offset:0,bodyRows:24},view:{}}} as const
 
-function setup(on, saved = new Map(), project=true, tool=()=>({result:'ok'}), agents=[], runner=null, hasProgress=false) {
+function setup(on, saved = new Map(), project=true, tool=()=>({result:'ok'}), agents=[], runner=null, files={}) {
  const clock=mock.clock(on)
  const opened = []
  on('settings.read',()=>({value:{effortLevel:'medium'}}))
@@ -17,16 +17,20 @@ function setup(on, saved = new Map(), project=true, tool=()=>({result:'ok'}), ag
  on('command.register',()=>({value:undefined}))
  on('store.get',($,e)=>({value:saved.get(e.key)}))
  on('store.set',($,e)=>{saved.set(e.key,e.value);return {value:undefined}})
- on('fs.exists',($,e)=>({value:(hasProgress&&e.path.endsWith('progreso.ps1'))||project && /[\\/](specs|\.specify|\.git)$/.test(e.path)}))
- on('fs.list',($,e)=>({value:e.path.endsWith('specs') ? [{name:'001-prueba',kind:'directory',isLink:false}] :
- e.path.endsWith('001-prueba') ? [{name:'tasks.md',kind:'file',isLink:false}] : []}))
- on('fs.read',()=>({value:'- [X] T001\n~~~\n- [ ] ejemplo\n~~~\n- [ ] T002'}))
+ on('fs.exists',($,e)=>({value:files.exists?.(e.path)??(project && /[\\/](specs|\.specify|\.git)$/.test(e.path))}))
+ on('fs.list',($,e)=>({value:e.path.endsWith('specs') ?
+  ['001-prueba',...(files.empty||[])].map(name=>({name,kind:'directory',isLink:false})) :
+  e.path.endsWith('001-prueba') ? [{name:'tasks.md',kind:'file',isLink:false}] : []}))
+ on('fs.read',($,e)=>({value:files.read?files.read(e.path):'- [X] T001\n~~~\n- [ ] ejemplo\n~~~\n- [ ] T002'}))
  on('process.run',runner||(()=>({value:{exitCode:0,stdout:'rama-demo\n/demo/.git\n/demo/.git\n',stderr:''}})))
  on('ui.open',($,e)=>{opened.push(e);return {value:{isPlaced:true}}})
  on('ui.close',()=>({value:undefined}))
  on('tool.call',tool)
  return {opened, clock}
 }
+const boxes=(done,total)=>Array.from({length:total},(_,i)=>'- ['+(i<done?'x':' ')+'] T'+String(i+1).padStart(3,'0')).join('\n')
+const extras=(daily,copies,git='rama-demo\n/demo/.git\n/demo/.git\n')=>($,e)=>({value:{exitCode:0,stderr:'',
+ stdout:e.argv[0]==='git'?git:JSON.stringify({daily,copies})}})
 const start = {surface:'terminal',isInteractive:true,cwd:'/demo'} as const
 test('Apertura automática y navegación',async ($,on)=>{
  const {opened,clock}=setup(on)
@@ -303,28 +307,27 @@ test('Recursos diferencia Cargo y rustc y muestra carga global',async ($,on)=>{
  expect(await ui.find({type:'Text',text:/98 %/})).toBeDefined()
  await ui.unmount()
 })
-test('Actualizar relee el progreso, indica si cambió y permite comparar carpeta',async ($,on)=>{
+test('Actualizar relee el progreso, indica si cambió y muestra las copias aparte',async ($,on)=>{
  let done=3
- const {clock}=setup(on,undefined,true,undefined,[],()=>({value:{exitCode:0,stderr:'',
- stdout:JSON.stringify({clock:'16:51:01',daily:{done:2,estimated:true,source:'Git',anchor:'23:55',reopened:0},main:{done:2,total:5},specs:[
- {name:'001-prueba',source:'Worktree test',done,total:5,phases:[]}
- ]})}}),true)
+ const {clock}=setup(on,undefined,true,undefined,[],
+  extras({done:2,estimated:true,source:'AgentForge',anchor:'23:55',reopened:0},{'001-prueba':2,'002-solo-copia':1}),
+  {read:()=>boxes(done,5)})
  await $.session.start(start)
  await clock.advance(201)
  const ui=await $.ui.mount(pane)
- if(!await ui.find({type:'Text',text:/3\/5/}))throw Error(String(/3\/5/))
+ expect(await ui.find({type:'Text',text:/3\/5/})).toBeDefined()
  expect(await ui.find({type:'Text',text:/Hoy ≈\+2/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/\+3 en copias/})).toBeDefined()
  done=4
  await ui.press({key:'update'})
- if(!await ui.find({type:'Text',text:/4\/5/}))throw Error(String(/4\/5/))
+ expect(await ui.find({type:'Text',text:/4\/5/})).toBeDefined()
  await ui.press({key:'specs'})
- if(!await ui.find({type:'Text',text:/origin\/main · 2\/5/}))throw Error(String(/origin\/main · 2\/5/))
+ expect(await ui.find({type:'Text',text:/002-solo-copia · \+1/})).toBeDefined()
  await ui.press({key:'update'})
- if(!await ui.find({type:'Text',text:/Mismas cifras/}))throw Error(String(/Mismas cifras/))
- await ui.press({key:'task-scope'})
- if(!await ui.find({type:'Text',text:/1\/2/}))throw Error(String(/1\/2/))
- await ui.press({key:'task-scope'})
- if(!await ui.find({type:'Text',text:/4\/5/}))throw Error(String(/4\/5/))
+ expect(await ui.find({type:'Text',text:/Mismas cifras/})).toBeDefined()
+ done=2
+ await ui.press({key:'update'})
+ expect(await ui.find({type:'Text',text:/2\/5/})).toBeDefined()
  await ui.unmount()
 })
 test('Un proyecto candidato requiere pulsar Registrar y uno excluido no abre',async ($,on)=>{
@@ -349,10 +352,7 @@ test('Un proyecto candidato requiere pulsar Registrar y uno excluido no abre',as
  expect(opened.length).toBe(1)
 })
 test('El resumen estrecho conserva pendientes y avance de hoy',async ($,on)=>{
- const {clock}=setup(on,undefined,true,undefined,[],()=>({value:{exitCode:0,stderr:'',
- stdout:JSON.stringify({clock:'18:00:00',daily:{done:94,estimated:true},specs:[
- {name:'001-prueba',source:'Raíz',done:1354,total:1742,phases:[]}
- ]})}}),true)
+ const {clock}=setup(on,undefined,true,undefined,[],extras({done:94,estimated:true},{}),{read:()=>boxes(1354,1742)})
  await $.session.start(start)
  await clock.advance(201)
  const ui=await $.ui.mount({...pane,props:{...pane.props,bodyColumns:25}})
@@ -380,42 +380,57 @@ test('Contexto documental conserva alias y tamaño sin ruta ni contenido',async 
  expect(JSON.stringify(rows).includes('secreto')).toBe(false)
 })
 
-test('Una lectura fallida conserva la combinada, admite vista local y acepta reducciones reales',async ($,on)=>{
- let result={exitCode:1,stdout:'',stderr:''}
- const store=new Map()
- const {clock}=setup(on,store,true,undefined,[],()=>({value:result}),true)
+for(const script of [false,true]) test('Un fallo de Python o Git no oculta las tareas '+(script?'con':'sin')+' progreso.ps1',async ($,on)=>{
+ const seen=[]
+ const {clock}=setup(on,new Map(),true,undefined,[],()=>({value:{exitCode:1,stdout:'',stderr:''}}),
+  {exists:path=>{seen.push(path);return script&&path.endsWith('progreso.ps1')||/[\\/](specs|\.git)$/.test(path)}})
  await $.session.start(start)
  await clock.advance(201)
  const ui=await $.ui.mount(pane)
- expect(await ui.find({type:'Text',text:/sin lectura válida/})).toBeDefined()
- const good=total=>({exitCode:0,stderr:'',stdout:JSON.stringify({specs:[
-   {name:'001-prueba',source:'Worktree test',done:3,total,phases:[]}
- ]})})
- result=good(5)
- await ui.press({key:'update'})
- expect(await ui.find({type:'Text',text:/3\/5/})).toBeDefined()
- result={...good(4),isStdoutTruncated:true}
- await ui.press({key:'update'})
- expect(await ui.find({type:'Text',text:/datos desactualizados/})).toBeDefined()
- expect(await ui.find({type:'Text',text:/3\/5/})).toBeDefined()
- await ui.press({key:'task-scope'})
  expect(await ui.find({type:'Text',text:/1\/2/})).toBeDefined()
- result={exitCode:0,stdout:'{"specs":[]}',stderr:''}
- await ui.press({key:'task-scope'})
- expect(await ui.find({type:'Text',text:/3\/5/})).toBeDefined()
- result=good(4)
- await ui.press({key:'update'})
- expect(await ui.find({type:'Text',text:/3\/4/})).toBeDefined()
- expect(store.get('combined:v1:project:/demo').total).toBe(4)
+ expect(await ui.find({type:'Text',text:/Hoy —/})).toBeDefined()
+ expect(await ui.find({key:'task-scope'})).toBeUndefined()
+ await ui.press({key:'specs'})
+ expect(await ui.find({type:'Text',text:/Copias · sin confirmar/})).toBeDefined()
+ expect(seen.some(path=>path.includes('progreso'))).toBe(false)
  await ui.unmount()
 })
-test('Recupera los totales guardados por proyecto cuando falla la primera lectura',async ($,on)=>{
- const store=new Map([['combined:v1:project:/demo',{total:2232,done:1968,at:1700000000000}]])
- const {clock}=setup(on,store,true,undefined,[],()=>({value:{exitCode:1,stderr:'',stdout:''}}),true)
+test('Un tasks.md ilegible conserva su cifra anterior con aviso',async ($,on)=>{
+ let broken=false
+ const {clock}=setup(on,undefined,true,undefined,[],extras(null,{}),
+  {read:()=>{if(broken)throw Error('ocupado');return boxes(3,5)}})
  await $.session.start(start)
  await clock.advance(201)
  const ui=await $.ui.mount(pane)
- expect(await ui.find({type:'Text',text:/1968\/2232/})).toBeDefined()
- expect(await ui.find({type:'Text',text:/Última lectura/})).toBeDefined()
+ broken=true
+ await ui.press({key:'update'})
+ expect(await ui.find({type:'Text',text:/3\/5/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/Recuento parcial/})).toBeDefined()
+ broken=false
+ await ui.press({key:'update'})
+ expect(await ui.find({type:'Text',text:/Recuento parcial/})).toBeUndefined()
+ await ui.unmount()
+})
+test('Una especificación sin tasks.md se ve sin alterar el total ni avisar',async ($,on)=>{
+ const {clock}=setup(on,undefined,true,undefined,[],extras(null,{}),{empty:['002-nueva']})
+ await $.session.start(start)
+ await clock.advance(201)
+ const ui=await $.ui.mount(pane)
+ expect(await ui.find({type:'Text',text:/1\/2/})).toBeDefined()
+ expect(await ui.find({type:'Text',text:/Recuento parcial/})).toBeUndefined()
+ await ui.press({key:'specs'})
+ expect(await ui.find({type:'Text',text:/Sin tareas todavía/})).toBeDefined()
+ await ui.unmount()
+})
+test('Desde un worktree se cuentan las tareas de la carpeta principal',async ($,on)=>{
+ const {clock}=setup(on,undefined,true,undefined,[],
+  extras(null,{},'rev/a\n/principal/.git/worktrees/a\n/principal/.git\n'),
+  {read:path=>/[\\/]principal[\\/]/.test(path)?boxes(4,5):boxes(1,5)})
+ await $.session.start(start)
+ await clock.advance(201)
+ const ui=await $.ui.mount(pane)
+ expect(await ui.find({type:'Text',text:/4\/5/})).toBeDefined()
+ await ui.press({key:'specs'})
+ expect(await ui.find({type:'Text',text:/Cifras de la carpeta principal/})).toBeDefined()
  await ui.unmount()
 })

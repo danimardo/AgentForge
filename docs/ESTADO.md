@@ -1,5 +1,7 @@
 # Estado y decisiones de AgentForge
 
+25 de diciembre de 2026 · Panel 2.6.0. [Progreso común](../specs/026-progreso/spec.md) para todos los proyectos Spec Kit, sin depender de `progreso.ps1`. La cifra sale de la carpeta principal y las copias se muestran aparte. Sustituye la vista combinada, que podía quedar bloqueada sin lectura válida. Contrastado en lectura con Scriba. Pendiente comprobarlo en una sesión real y en LexVox.
+
 24 de diciembre de 2026 · Panel 2.5.1. Último recuento combinado válido por proyecto ante fallos de lectura. La vista local se elige manualmente en proyectos compatibles. Ver [manual](../MANUAL.md).
 
 23 de diciembre de 2026 · [Centro de modelos y vigilancia local](politicas/README.md). Inventario diario, pausa y resumen semanal. Los controles de cuota y pilotos se prueban en aislamiento. Las llamadas experimentales a modelos siguen bloqueadas.
